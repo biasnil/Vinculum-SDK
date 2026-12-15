@@ -27,10 +27,12 @@ Vinculum.API.*.dll, the install helpers, the documentation and the preview image
       public API documentation to make mods under section 2 is allowed.
    d. Any commercial use: selling the Software, charging for access to it, or putting it in a paid product.
 
-4. Steam Workshop
-   The copy on the Steam Workshop is also distributed under the Steam Subscriber Agreement. Nothing in this
-   license limits the rights that agreement gives Valve or Steam users for Workshop content; beyond those
-   rights, this license applies.
+4. Steam Workshop and GitHub
+   The copy on the Steam Workshop is also distributed under the Steam Subscriber Agreement. The Vinculum SDK
+   is also published at https://github.com/biasnil/Vinculum-SDK. GitHub's Terms of Service let GitHub users
+   view and fork public repositories on GitHub. Nothing in this license limits the rights that these
+   agreements give Valve, GitHub, Steam users or GitHub users; beyond those rights, this license applies.
+   A fork gives no other right under this license.
 
 5. No warranty
    The Software is provided "as is", without warranty of any kind, express or implied, including fitness for
@@ -41,4 +43,5 @@ Vinculum.API.*.dll, the install helpers, the documentation and the preview image
    Your rights under this license end at once if you break its terms. Sections 3, 5 and 6 stay in force.
 
 Vinculum Core is not affiliated with Pavonis Interactive, Hooded Horse or Valve. Terra Invicta belongs to
-its owners. To ask for permission, contact BiasNil through the Vinculum Core page on the Steam Workshop.
+its owners. To ask for permission, contact BiasNil through the Vinculum Core page on the Steam Workshop,
+GitHub Issues at https://github.com/biasnil/Vinculum-SDK/issues, or the Vinculum Discord.
