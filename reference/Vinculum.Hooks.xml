@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doc>
+    <assembly>
+        <name>Vinculum.Hooks</name>
+    </assembly>
+    <members>
+        <member name="T:Vinculum.Hooks.Hook`1">
+            <summary>
+            One installed detour: every call to <see cref="P:Vinculum.Hooks.Hook`1.Target" /> runs the replacement instead. The replacement can
+            still run the game's own code (or the hook installed before it on the same method) through <see cref="P:Vinculum.Hooks.Hook`1.Original" />.
+            </summary>
+            <typeparam name="TDelegate">
+            A delegate type with the target's parameters; for an instance method the object comes first
+            (for a method of a struct, as <c>ref</c>, which needs your own delegate type because <c>Func</c> cannot say <c>ref</c>).
+            The return type must be the target's return type. A reference-type parameter may be declared as a base type
+            (for example <c>object</c>).
+            </typeparam>
+            <remarks>
+            Get one from <see cref="M:Vinculum.Hooks.Hook.Install``1(System.Reflection.MethodBase,``0,Vinculum.Hooks.Hook{``0}@,System.String)" />.
+            The replacement runs inside a guard: if it throws, the error goes to <see cref="E:Vinculum.Hooks.Hook.Error" /> and the caller gets
+            the original's result, so the game never sees a mod's exception. The original runs once only: if the replacement
+            already called <see cref="P:Vinculum.Hooks.Hook`1.Original" /> and it returned, the caller gets that result and the original does not run
+            again; if not, the original runs now. After <see cref="F:Vinculum.Hooks.Hook.ErrorLimit" /> errors the hook turns itself off
+            (<see cref="P:Vinculum.Hooks.Hook`1.Disabled" />) and only the original runs.
+            </remarks>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Target">
+            <summary>The hooked game method.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Replacement">
+            <summary>The method behind the replacement delegate (for a lambda, the compiler-generated method).</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Original">
+            <summary>
+            Calls the code that ran before this hook: the game's original method, or the hook installed earlier on the
+            same method (hooks chain). Safe to call from the replacement at any time, even while the hook is being installed.
+            </summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Owner">
+            <summary>Who installed the hook (a mod id, or "vinculum.core"); null when nobody was named.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Installed">
+            <summary>True from installation until <see cref="M:Vinculum.Hooks.Hook`1.Dispose" />.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Disabled">
+            <summary>True after the replacement threw <see cref="F:Vinculum.Hooks.Hook.ErrorLimit" /> times; only the original runs since.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook`1.Errors">
+            <summary>How many times the replacement has thrown.</summary>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook`1.Dispose">
+            <summary>
+            Removes the hook. If it is the last hook installed on its method, the method's previous code comes back
+            (the earlier hook, or the game's original bytes). If a later hook still sits on top of it, this one turns into
+            a pass-through that only calls <see cref="P:Vinculum.Hooks.Hook`1.Original" />, and its bytes go away when the later hooks are removed.
+            Calling it twice does nothing.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook`1.ToString">
+            <summary>The target and owner, for logs.</summary>
+        </member>
+        <member name="T:Vinculum.Hooks.Hook">
+             <summary>
+             Installs and manages hooks: <c>Hook.Install(target, replacement, out _hook)</c>.
+             </summary>
+             <example>
+             For <c>float TIMissionResolution_Contested.GetSuccessChance(a, b, c)</c>:
+             <code>
+             static Hook&lt;Func&lt;TIMissionResolution_Contested, A, B, C, float&gt;&gt; _h;
+            
+             MethodInfo target = Hook.Find(typeof(TIMissionResolution_Contested), "GetSuccessChance", typeof(A), typeof(B), typeof(C));
+             Hook.Install(target, (self, a, b, c) =&gt; Math.Max(0.5f, _h.Original(self, a, b, c)), out _h);
+             </code>
+             The <c>out</c> form stores the hook in <c>_h</c> before the game can call the replacement, so <c>_h.Original</c>
+             is never null inside it, even when the game calls the method on another thread during installation.
+             </example>
+             <remarks>
+             Limits: calls the JIT inlined into their callers are not caught. Generic methods and methods of generic types
+             are not supported. A method whose first 12 bytes of machine code are too short, branch, or use a RIP-relative
+             address is refused with <see cref="T:System.NotSupportedException" />, and so is a method another tool (Harmony, UMM,
+             MonoMod) has already detoured; the game is left unchanged. Abstract methods, an unknown first instruction, and
+             an instance method of a struct that returns a struct of a size other than 1, 2, 4 or 8 bytes are refused too.
+             A thread that is executing the first 12 bytes at the exact moment of installation is not protected (as with
+             every runtime detour library).
+             </remarks>
+        </member>
+        <member name="F:Vinculum.Hooks.Hook.ErrorLimit">
+            <summary>A hook whose replacement throws this many times is turned off (see <see cref="P:Vinculum.Hooks.Hook`1.Disabled" />).</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.Hook.CurrentOwner">
+            <summary>
+            The owner given to hooks installed on this thread without an explicit owner. The loader sets it to the mod
+            id around each mod's start, so a mod's hooks can be removed with <see cref="M:Vinculum.Hooks.Hook.RemoveOwner(System.String)" />; Vinculum's own
+            hooks use "vinculum.core". Per thread.
+            </summary>
+        </member>
+        <member name="E:Vinculum.Hooks.Hook.Error">
+            <summary>
+            Raised (on the thread that called the hooked method) every time a replacement throws, with
+            <see cref="P:Vinculum.Hooks.HookError.Disabled" /> true on the error that turned the hook off. Handlers must be quick and
+            must not throw (exceptions from handlers are ignored).
+            </summary>
+        </member>
+        <member name="E:Vinculum.Hooks.Hook.Log">
+            <summary>
+            Informational messages: which owner hooked what, hooks chained on one method, removals and pass-through
+            hooks. Vinculum Core writes them to its log.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.Install``1(System.Reflection.MethodBase,``0,Vinculum.Hooks.Hook{``0}@,System.String)">
+            <summary>
+            Installs a hook: from now on every call to <paramref name="target" /> runs <paramref name="replacement" />.
+            </summary>
+            <param name="target">The game method (use <see cref="M:Vinculum.Hooks.Hook.Find(System.Type,System.String,System.Type[])" /> to get private methods and overloads).</param>
+            <param name="replacement">Any delegate with the target's signature: a static method, an instance method or a lambda.</param>
+            <param name="hook">
+            Receives the hook BEFORE the patch is written, so the replacement can use <c>hook.Original</c> from its
+            first call. Pass the static field the replacement reads. Left unchanged if the target is refused.
+            </param>
+            <param name="owner">Who installs it; defaults to <see cref="P:Vinculum.Hooks.Hook.CurrentOwner" />.</param>
+            <returns>The same hook as <paramref name="hook" />.</returns>
+            <exception cref="T:System.ArgumentException">The delegate's signature does not match the target.</exception>
+            <exception cref="T:System.NotSupportedException">The target cannot be detoured safely (the game is left unchanged).</exception>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.Install``1(System.Reflection.MethodBase,``0)">
+            <summary>Installs a hook and returns it (the field is assigned only after the patch is live).</summary>
+            <remarks>
+            Racy: the game can call the replacement before your field holds the hook, and <c>_h.Original</c> is then null.
+            </remarks>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.Install``1(System.Reflection.MethodBase,System.Reflection.MethodInfo)">
+            <summary>Installs a hook whose replacement is a static method given by reflection.</summary>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.RemoveOwner(System.String)">
+            <summary>
+            Removes every hook of <paramref name="owner" />, newest first (for example when a mod failed to start).
+            </summary>
+            <returns>How many hooks were removed.</returns>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.RemoveAll">
+            <summary>
+            Removes every hook, newest first: every owner's hooks, also Vinculum Core's own (its events and library then
+            stop). Never call it from a mod: use Dispose or <see cref="M:Vinculum.Hooks.Hook.RemoveOwner(System.String)" /> with your id.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.FindOverwritten">
+            <summary>
+            The hooked methods whose patch is no longer in place: another tool (Harmony, UMM or MonoMod) wrote its own
+            detour over the start of the method after Vinculum hooked it. The hooks on such a method do not run any more
+            (unless the other tool calls on to them). Vinculum Core checks this at each GameReady and writes one warning
+            per method. Any thread.
+            </summary>
+            <returns>One entry per method, "Type.Method(Param, ...) (hooks of owner, ...)"; empty when every patch is in place.</returns>
+        </member>
+        <member name="M:Vinculum.Hooks.Hook.Find(System.Type,System.String,System.Type[])">
+            <summary>
+            Finds a method by name, public or not, static or instance, on <paramref name="type" /> or its base types.
+            </summary>
+            <param name="type">The declaring type (or a type derived from it).</param>
+            <param name="name">The method name.</param>
+            <param name="parameters">
+            The exact parameter types (use <c>typeof(T).MakeByRefType()</c> for ref/out). Give none to take the only
+            method with that name, or the parameterless one when the name is overloaded.
+            </param>
+            <exception cref="T:System.MissingMethodException">Nothing matches; the message lists the overloads that exist.</exception>
+        </member>
+        <member name="T:Vinculum.Hooks.HookError">
+            <summary>A replacement threw; see <see cref="E:Vinculum.Hooks.Hook.Error" />.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.HookError.Owner">
+            <summary>The hook's owner (mod id), or null.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.HookError.Target">
+            <summary>The hooked method, as "Type.Method(Param, ...)".</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.HookError.Method">
+            <summary>The hooked method.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.HookError.Exception">
+            <summary>
+            What the replacement threw. The caller got the original's result: the result of the replacement's own
+            Original call when that call had returned (the original did not run twice), else the original ran after the error.
+            </summary>
+        </member>
+        <member name="P:Vinculum.Hooks.HookError.Disabled">
+            <summary>True if this error reached <see cref="F:Vinculum.Hooks.Hook.ErrorLimit" /> and turned the hook off.</summary>
+        </member>
+        <member name="P:Vinculum.Hooks.HookError.Count">
+            <summary>The number of this error for this hook (1 to <see cref="F:Vinculum.Hooks.Hook.ErrorLimit" />).</summary>
+        </member>
+        <member name="M:Vinculum.Hooks.HookError.ToString">
+            <summary>One line for a log.</summary>
+        </member>
+    </members>
+</doc>

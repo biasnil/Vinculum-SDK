@@ -1,0 +1,42 @@
+name: Feature request
+description: Ask for something that Vinculum Core does not do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Requests are read. There is no promise that they are added.
+        Before you ask, read "What Vinculum can do" and "Known limits" in the guide: https://biasnil.github.io/Vinculum-SDK/
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Core API (events, settings, save data, game state)
+        - Hooks
+        - Actions
+        - GameEvents
+        - Content
+        - UI
+        - Query and Features
+        - YAML
+        - Docs and guide
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: What your mod must do
+      description: Tell what the player sees or what must change in the game.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: The API calls or the YAML that you used, and what they did.
+  - type: textarea
+    id: game
+    attributes:
+      label: Game classes or methods (optional)
+      description: The game classes, methods or template types that the request is about, if you know them.

@@ -1,0 +1,23 @@
+vinculum: 1
+# Data for Template Mod, read by Vinculum Core (guide: YAML.md in the Vinculum SDK). YAML is data only: it never runs
+# code. The game itself never reads .yaml files, so without Vinculum Core this file does nothing. Errors are written to
+# Mods\VinculumData\logs\vinculum.log as file:line:column, with what to change.
+
+hotkeys:
+  - id: hello
+    key: Ctrl+Shift+T
+    handler: sayHello          # Main.cs registers this name: Content.Yaml.RegisterHandler("sayHello", ...)
+    label: TemplateMod.HotkeyLabel
+
+text:
+  en:
+    TemplateMod.HotkeyLabel: Say hello (Template Mod)
+    TemplateMod.Hello: Hello from Template Mod.
+
+# Change a game template: remove the # signs. Core keeps the original value and applies the change again at each
+# template load, so it never stacks. A save that used the change still loads without the mod.
+# patch:
+#   TITraitTemplate:
+#     Affluent:
+#       scale:
+#         incomeMoney: 1.1

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and help (Discord)
+    url: https://discord.gg/2pH3xnXnfK
+    about: Ask how to use Vinculum Core or how to make a mod with it.
+  - name: Vinculum Core on the Steam Workshop
+    url: https://steamcommunity.com/sharedfiles/filedetails/?id=3855923101
+    about: The mod that players install, with the install steps.
+  - name: The Vinculum Guide
+    url: https://biasnil.github.io/Vinculum-SDK/
+    about: The quick start, the concepts, the cookbook and the reference.

@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Template for a Vinculum Core 1.0.0 code mod (Vinculum SDK, (c) 2026 BiasNil; see LICENSE.txt).
+       Build:   dotnet build -c Release -p:GameDir="<game folder>"
+       Install: dotnet build -c Release -p:GameDir="..." -p:InstallMod=true   (game closed)
+       The result is a complete mod folder in out\<AssemblyName>: ModInfo.json and the other files from Mod\, plus
+       the DLL renamed to Version\<AssemblyName>.v<GameVersion>.dll, the name Vinculum looks for. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>TemplateMod</AssemblyName>
+    <RootNamespace>TemplateMod</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Version>1.0.0</Version>
+    <!-- Mods load from the game's Mods folder, not from here: no symbols, and the output folder is kept out of
+         the default file globs. -->
+    <DebugType>none</DebugType>
+    <DefaultItemExcludes>$(DefaultItemExcludes);out\**</DefaultItemExcludes>
+
+    <!-- Where Terra Invicta is installed. Change it here or pass -p:GameDir=... -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Terra Invicta</GameDir>
+    <GameManaged Condition="'$(GameManaged)' == ''">$(GameDir)\TerraInvicta_Data\Managed</GameManaged>
+    <!-- The game version this build is for (Steam: the version in the game's main menu). One DLL per game version. -->
+    <GameVersion Condition="'$(GameVersion)' == ''">1.0.65</GameVersion>
+    <!-- The installed Vinculum Core: the Workshop copy is "Vinculum Core", a manual install "VinculumCore". -->
+    <VinculumDir Condition="'$(VinculumDir)' == '' and Exists('$(GameDir)\Mods\Enabled\Vinculum Core')">$(GameDir)\Mods\Enabled\Vinculum Core</VinculumDir>
+    <VinculumDir Condition="'$(VinculumDir)' == ''">$(GameDir)\Mods\Enabled\VinculumCore</VinculumDir>
+    <ModOut Condition="'$(ModOut)' == ''">$(MSBuildProjectDirectory)\out\$(AssemblyName)</ModOut>
+  </PropertyGroup>
+
+  <!-- Use the .NET Framework 4.7.2 reference assemblies from Visual Studio when they are installed; otherwise the
+       SDK downloads them from NuGet (Microsoft.NETFramework.ReferenceAssemblies). -->
+  <PropertyGroup Condition="Exists('$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2\mscorlib.dll')">
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <FrameworkPathOverride>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2</FrameworkPathOverride>
+  </PropertyGroup>
+
+  <!-- Private=false everywhere: the game and Vinculum Core provide these DLLs at run time. Never ship them. -->
+  <ItemGroup>
+    <Reference Include="Vinculum.API"><HintPath>$(VinculumDir)\Version\Vinculum.API.v$(GameVersion).dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Vinculum.Hooks"><HintPath>$(VinculumDir)\Core\Vinculum.Hooks.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="netstandard"><HintPath>$(GameManaged)\netstandard.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <Target Name="CheckReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameManaged)\Assembly-CSharp.dll')" Text="Terra Invicta not found in '$(GameDir)'. Set GameDir." />
+    <Error Condition="!Exists('$(VinculumDir)\Version\Vinculum.API.v$(GameVersion).dll')"
+           Text="'$(VinculumDir)\Version\Vinculum.API.v$(GameVersion).dll' not found. Install Vinculum Core, or set VinculumDir / GameVersion." />
+  </Target>
+
+  <Target Name="PackageMod" AfterTargets="Build">
+    <ItemGroup>
+      <ModFiles Include="Mod\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ModOut)" />
+    <Copy SourceFiles="@(ModFiles)" DestinationFiles="@(ModFiles->'$(ModOut)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(ModOut)\Version\$(AssemblyName).v$(GameVersion).dll" />
+    <Message Importance="high" Text="Mod folder: $(ModOut)" />
+  </Target>
+
+  <Target Name="InstallMod" AfterTargets="PackageMod" Condition="'$(InstallMod)' == 'true'">
+    <ItemGroup>
+      <BuiltModFiles Include="$(ModOut)\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(GameDir)\Mods\Enabled\$(AssemblyName)" />
+    <Copy SourceFiles="@(BuiltModFiles)" DestinationFiles="@(BuiltModFiles->'$(GameDir)\Mods\Enabled\$(AssemblyName)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Message Importance="high" Text="Installed: $(GameDir)\Mods\Enabled\$(AssemblyName)" />
+  </Target>
+</Project>

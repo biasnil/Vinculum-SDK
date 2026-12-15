@@ -1,0 +1,98 @@
+name: Bug report
+description: Vinculum Core does something wrong, or a mistake in the docs or the guide.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. A problem of another mod goes to the page of that mod.
+        For questions, use the Discord server: https://discord.gg/2pH3xnXnfK
+  - type: input
+    id: core-version
+    attributes:
+      label: Vinculum Core version
+      description: The line at the top left of the main menu shows it.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: game-version
+    attributes:
+      label: Game version
+      description: The game's main menu shows it.
+      placeholder: "1.0.65"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where your Vinculum Core comes from
+      options:
+        - Steam Workshop
+        - A copy that I installed myself
+    validations:
+      required: true
+  - type: input
+    id: status-line
+    attributes:
+      label: The line at the top left of the main menu
+      description: Copy all of the line.
+      placeholder: "Vinculum Core 1.0.0 · 1 code mod · 2 problems"
+  - type: textarea
+    id: mods
+    attributes:
+      label: Enabled mods, in load order
+      description: From the game's Mods menu.
+    validations:
+      required: true
+  - type: dropdown
+    id: use-mods
+    attributes:
+      label: Is "Use Mods" on in the Mods menu?
+      options:
+        - "Yes"
+        - "No"
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps that cause the problem
+      placeholder: |
+        1. Start the game.
+        2. Load a save.
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Drag the files into this field (one zip is fine):
+        boot.log, vinculum.log, boot-prev.log and vinculum-prev.log from <game folder>\Mods\VinculumData\logs\,
+        and Player.log from %USERPROFILE%\AppData\LocalLow\Pavonis Interactive\TerraInvicta\.
+        The logs contain folder paths of your PC. They can contain your Windows user name. You can replace the name
+        before you upload the logs.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I tested with only Vinculum Core and the mod that has the problem.
+        - label: version.dll is next to TerraInvicta.exe in the game folder.
