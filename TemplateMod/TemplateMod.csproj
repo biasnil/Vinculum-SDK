@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Template for a Vinculum Core 1.0.0 code mod (Vinculum SDK, (c) 2026 BiasNil; see LICENSE.txt).
+  <!-- Template for a Vinculum Core 1.0.1 code mod (Vinculum SDK, (c) 2026 BiasNil; see LICENSE.txt).
        Build:   dotnet build -c Release -p:GameDir="<game folder>"
        Install: dotnet build -c Release -p:GameDir="..." -p:InstallMod=true   (game closed)
        The result is a complete mod folder in out\<AssemblyName>: ModInfo.json and the other files from Mod\, plus

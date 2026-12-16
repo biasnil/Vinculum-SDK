@@ -1,4 +1,4 @@
-// Template for a Vinculum Core 1.0.0 code mod. Rename the namespace, the class and the ids, then build.
+// Template for a Vinculum Core 1.0.1 code mod. Rename the namespace, the class and the ids, then build.
 // Guide: modding.md (Vinculum SDK). API reference: Vinculum.API.xml and Vinculum.Hooks.xml. YAML data: YAML.md and
 // Mod\Vinculum\templatemod.yaml. Feature ids for Features.IsAvailable: FEATURES.md.
 using System;

@@ -1,4 +1,4 @@
-# Making a code mod for Vinculum Core 1.0.0
+# Making a code mod for Vinculum Core 1.0.1
 
 This guide is for modders. It covers how a code mod is laid out, built, started and shipped, and the 1.0.0 API.
 The exact members and their docs are in `Vinculum.API.xml` and `Vinculum.Hooks.xml` (Vinculum SDK);
@@ -74,7 +74,7 @@ a template file and refuses anything else.
 {
 	"title": "My Mod",
 	"author": "You",
-	"description": "What it does. Needs Vinculum Core 1.0.0 or later.",
+	"description": "What it does. Needs Vinculum Core 1.0.1 or later.",
 	"mod url": "",
 	"LoadOrder": 10,
 	"VinculumId": "you.mymod",
@@ -328,7 +328,7 @@ the game saves floats through `System.Decimal` (max about 7.9e28); clamp with `G
 
 Vinculum's problems (a mod not started, an event not available, a hook turned off) are counted in `Status`
 (`Errors`, `Warnings`, `Problems`) and shown in the main-menu line
-"Vinculum Core 1.0.0 · N code mods · M problems". `Status.Add(level, text)` adds your own short entry; use it
+"Vinculum Core 1.0.1 · N code mods · M problems". `Status.Add(level, text)` adds your own short entry; use it
 only for something the player must act on.
 
 ### Debug lines
@@ -381,21 +381,61 @@ Hook.Install(target, (self, mission, councilor, state, spent, revalidate) =>
   gets the original's result. The original runs once only: if your `Original` call returned before the throw, the
   caller gets that result; if the throw came first, the guard runs the original then (a method that returns by `ref`
   runs it again). After `Hook.ErrorLimit` (20) errors the hook turns itself off (`Disabled`).
-- **Other tools:** a method that Harmony, UMM or MonoMod patched first is refused. When another tool patches a
-  method after Vinculum, Vinculum's hook there stops running: Core finds it at each `GameReady`
-  (`Hook.FindOverwritten()`) and writes one warning per method.
+- **Other tools (Harmony, Unity Mod Manager, BepInEx), from Vinculum Core 1.0.1:** see "Hooks and Harmony mods"
+  below. In short: when Harmony is in the game, your hooks and the Harmony mods' patches on the same method work
+  together, in any load order. Your code does not change.
 - **Owner:** hooks installed during your `Start`/`EarlyStart` are owned by your mod id (`Hook.CurrentOwner`).
   `Dispose()` removes one hook; two mods can hook the same method (a chain), and removal keeps the others working.
 - **Refused targets** (`NotSupportedException`, the game is left unchanged): abstract methods; generic methods;
-  methods of generic types (also closed ones such as `List<string>.Add`, and types nested in a generic type); a
-  method that another tool (Harmony, UMM, MonoMod) has already detoured; machine code too short to patch (a `ret`,
-  `int3`, `jmp` or `ud2` within the first 12 bytes); an unknown instruction, or a RIP-relative or branch
-  instruction, in the first 12 bytes; an instance method of a struct that returns a struct whose size is not 1, 2,
-  4 or 8 bytes.
+  methods of generic types (also closed ones such as `List<string>.Add`, and types nested in a generic type); an
+  instance method of a struct that returns a struct whose size is not 1, 2, 4 or 8 bytes. Vinculum's own engine
+  (no Harmony in the game) also refuses: a method that another tool (Harmony, UMM, MonoMod) has already detoured;
+  machine code too short to patch (a `ret`, `int3`, `jmp` or `ud2` within the first 12 bytes); an unknown
+  instruction, or a RIP-relative or branch instruction, in the first 12 bytes.
 - Methods the JIT inlines into their callers cannot be hooked reliably (small getters); hook the caller instead.
-- **Other loaders:** Unity Mod Manager (with Harmony) can run next to Vinculum (it uses `winhttp.dll`, Vinculum
-  `version.dll`). Do not hook a method that a Harmony mod patches: Harmony rewrites the method and the two
-  patches do not combine.
+
+### Hooks and Harmony mods (Vinculum Core 1.0.1)
+
+Unity Mod Manager (`winhttp.dll`) and BepInEx bring Harmony; Vinculum uses `version.dll`. All can be installed
+together. Vinculum has two hook engines behind the same `Hook` API:
+
+| Harmony in the game? | Engine | What happens on a method that a Harmony mod also patches |
+|---|---|---|
+| Yes (UMM or BepInEx is on, or Harmony is loaded) | **Harmony bridge**: each Vinculum hook is a Harmony patch | Both work, in any load order. |
+| No | Vinculum's own x64 engine (as in 1.0.0) | There is no Harmony mod. |
+
+The rules of the Harmony bridge:
+
+- **Order:** a Harmony mod's prefixes run before all Vinculum hooks of the method, its postfixes after them, and
+  its finalizers around everything. Inside Vinculum nothing changes: the newest hook runs first, and `Original`
+  calls the hook below it.
+- **The game's code:** the oldest hook's `Original` runs the game's method with the Harmony mods' transpilers
+  applied (not their prefixes and postfixes: those run around Vinculum's hooks). When a Harmony mod adds or removes
+  a patch later, Vinculum's copy of the method follows at the next call.
+- **Skipping:** a Harmony prefix that skips the original (returns `false`) also skips every Vinculum hook of the
+  method. For Harmony, Vinculum's hooks are part of the original.
+- **Vinculum's patch:** Harmony id `vinculum.core`, one transpiler per hooked method, priority `Priority.Last` (0).
+  It replaces the method's body with one call into Vinculum's chain. A Harmony transpiler of another mod that runs
+  after it (also priority `Last`, installed later) sees only that call, so its change may not apply; Vinculum's
+  hooks still run, and Vinculum writes a log line about it. Harmony 2.4's inner patches (they look for calls inside
+  the method's body) may not find their calls either; Vinculum writes a log line about them too.
+- **Same API, no rebuild:** `Hook.Install`, `Original`, owners, `Dispose`, `RemoveOwner`, `Hook.Find`, the error
+  guard and `Hook.ErrorLimit` work the same. Mods built for 1.0.0 work without a rebuild. `Dispose` removes only
+  Vinculum's patch; the Harmony mods' patches stay. Methods that the own engine refuses as too short can be hooked
+  through Harmony. Do not depend on this: without Harmony in the game, the same hook is refused.
+- **Speed:** Vinculum's part of a hooked call through the bridge allocates no memory.
+- **The switch:** `hooks.harmonyBridge = auto|on|off` in `Mods/VinculumData/config/vinculum.core.ini`, read at
+  game start. `auto` (the default) uses the bridge when Doorstop starts UMM or BepInEx (`doorstop_config.ini`,
+  `enabled = true`) or when Harmony is already loaded. `on` also uses an installed UMM or BepInEx Harmony when
+  Doorstop is off. `off` always uses the own engine. The log has one line `Hook engine: ...` that says which engine
+  runs and why. Vinculum ships no Harmony: it uses the one of UMM or BepInEx.
+- **When it does not work:** Core checks its hooks at the main menu (after the other loaders started their mods),
+  when a campaign is built, and at each `GameReady` (`Hook.FindOverwritten()`). Each hook that does not run gets
+  one WARN line that names the method and, when Harmony knows it, the other mod's Harmony id. The main-menu line
+  then shows a red problem: "Vinculum Core: N hooks overwritten by another mod, see vinculum.log". Typical causes:
+  the bridge is off while a Harmony mod patches the same method, or a Harmony mod called `UnpatchAll()` without its
+  own id (that removes every mod's patches). When a campaign is built but `GameReady` does not come within 15
+  seconds, Core writes one ERROR line (a diagnostic only: Core does not raise `GameReady` itself).
 
 ## 9. JSON: new classes, `.vjson` and text
 
@@ -490,7 +530,7 @@ plus the suffix the game adds. In code, `Loc.T(key)` returns the text.
   (`%USERPROFILE%\AppData\LocalLow\Pavonis Interactive\TerraInvicta\DummyItemContentFolder<number>`, a new one
   each session; "Open Mod Folder" opens it). Copy your mod's files into it, replacing its sample `ModInfo.json`.
   Mod Name must match your `<Mod Name>.png`. Add **Vinculum Core as a Required item** on your Workshop page and
-  say "needs Vinculum Core 1.0.0 or later" in the description.
+  say "needs Vinculum Core 1.0.1 or later" in the description.
 - Updates: subscribe to your own item, copy the new files into
   `<library>\steamapps\workshop\content\1176470\<your item id>` and use "Update existing Mod". A second
   "Upload New Mod" creates a second item, and subscribers stay on the old one.

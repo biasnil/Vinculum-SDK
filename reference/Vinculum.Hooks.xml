@@ -51,7 +51,8 @@
         <member name="M:Vinculum.Hooks.Hook`1.Dispose">
             <summary>
             Removes the hook. If it is the last hook installed on its method, the method's previous code comes back
-            (the earlier hook, or the game's original bytes). If a later hook still sits on top of it, this one turns into
+            (the earlier hook, or the game's original bytes; with the Harmony bridge, Vinculum's Harmony patch is removed and
+            the other mods' patches stay). If a later hook still sits on top of it, this one turns into
             a pass-through that only calls <see cref="P:Vinculum.Hooks.Hook`1.Original" />, and its bytes go away when the later hooks are removed.
             Calling it twice does nothing.
             </summary>
@@ -75,13 +76,19 @@
              is never null inside it, even when the game calls the method on another thread during installation.
              </example>
              <remarks>
-             Limits: calls the JIT inlined into their callers are not caught. Generic methods and methods of generic types
-             are not supported. A method whose first 12 bytes of machine code are too short, branch, or use a RIP-relative
-             address is refused with <see cref="T:System.NotSupportedException" />, and so is a method another tool (Harmony, UMM,
-             MonoMod) has already detoured; the game is left unchanged. Abstract methods, an unknown first instruction, and
-             an instance method of a struct that returns a struct of a size other than 1, 2, 4 or 8 bytes are refused too.
-             A thread that is executing the first 12 bytes at the exact moment of installation is not protected (as with
-             every runtime detour library).
+             <para>Two engines, one API. When Harmony is in the game (Unity Mod Manager or BepInEx is on; Vinculum Core 1.0.1
+             and later, switch <c>hooks.harmonyBridge</c> in vinculum.core.ini), every hook is installed as a Harmony patch
+             (Harmony id "vinculum.core", one transpiler with priority Last): Harmony mods' prefixes run before all Vinculum
+             hooks of the method, their postfixes after, in any load order, and the oldest hook's Original runs the game's
+             code with their transpilers. A Harmony prefix that skips the original also skips the Vinculum hooks. Without
+             Harmony, Vinculum's own x64 engine writes the detour.</para>
+             <para>Limits: calls the JIT inlined into their callers are not caught. Generic methods and methods of generic
+             types are not supported. Abstract methods, and an instance method of a struct that returns a struct of a size
+             other than 1, 2, 4 or 8 bytes, are refused with <see cref="T:System.NotSupportedException" />. The own engine also refuses
+             a method whose first 12 bytes of machine code are too short, branch, or use a RIP-relative address or an unknown
+             instruction, and a method another tool (Harmony, UMM, MonoMod) has already detoured; the game is left unchanged.
+             With the own engine, a thread that is executing the first 12 bytes at the exact moment of installation is not
+             protected (as with every runtime detour library).</para>
              </remarks>
         </member>
         <member name="F:Vinculum.Hooks.Hook.ErrorLimit">
@@ -120,7 +127,9 @@
             <param name="owner">Who installs it; defaults to <see cref="P:Vinculum.Hooks.Hook.CurrentOwner" />.</param>
             <returns>The same hook as <paramref name="hook" />.</returns>
             <exception cref="T:System.ArgumentException">The delegate's signature does not match the target.</exception>
-            <exception cref="T:System.NotSupportedException">The target cannot be detoured safely (the game is left unchanged).</exception>
+            <exception cref="T:System.NotSupportedException">
+            The target cannot be detoured safely, or Harmony could not patch it (the game is left unchanged).
+            </exception>
         </member>
         <member name="M:Vinculum.Hooks.Hook.Install``1(System.Reflection.MethodBase,``0)">
             <summary>Installs a hook and returns it (the field is assigned only after the patch is live).</summary>
@@ -145,12 +154,15 @@
         </member>
         <member name="M:Vinculum.Hooks.Hook.FindOverwritten">
             <summary>
-            The hooked methods whose patch is no longer in place: another tool (Harmony, UMM or MonoMod) wrote its own
-            detour over the start of the method after Vinculum hooked it. The hooks on such a method do not run any more
-            (unless the other tool calls on to them). Vinculum Core checks this at each GameReady and writes one warning
-            per method. Any thread.
+            The hooked methods whose patch is no longer in place, so their hooks do not run: with the own engine, another
+            tool (Harmony, UMM or MonoMod) wrote its own detour over the start of the method after Vinculum hooked it; with
+            the Harmony bridge, another mod removed Vinculum's Harmony patch. Vinculum Core checks this at the main menu,
+            when a campaign is built and at each GameReady, and writes one warning per method. Any thread.
             </summary>
-            <returns>One entry per method, "Type.Method(Param, ...) (hooks of owner, ...)"; empty when every patch is in place.</returns>
+            <returns>
+            One entry per method, "Type.Method(Param, ...) (hooks of owner, ...): cause", where the cause names the other
+            mod's Harmony id when Harmony knows it; empty when every patch is in place.
+            </returns>
         </member>
         <member name="M:Vinculum.Hooks.Hook.Find(System.Type,System.String,System.Type[])">
             <summary>

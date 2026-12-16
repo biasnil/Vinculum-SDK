@@ -2,6 +2,31 @@
 
 Each version of Vinculum Core and of this SDK. The SDK version is the same as the Vinculum Core version.
 
+## 1.0.1
+
+Works with Harmony mods (Unity Mod Manager, BepInEx).
+
+**Vinculum Core**
+
+- The Harmony bridge: when Harmony is in the game (Unity Mod Manager or BepInEx is on), Vinculum installs its hooks
+  as Harmony patches. Vinculum mods and Harmony mods can now change the same game method, in any load order. Before,
+  a Harmony mod that patched a method after Vinculum (for example CataTweaks on `GameControl.CompleteInit`) stopped
+  Vinculum's hooks there with no error: no `GameReady`, no `AfterLoad`, and the mods' campaign parts did not start.
+- Harmony order: the Harmony mods' prefixes run before all Vinculum hooks of the method, their postfixes after. A
+  Harmony prefix that skips the original also skips the Vinculum hooks. Vinculum's patch: Harmony id
+  `vinculum.core`, one transpiler per method, priority `Priority.Last`.
+- Without Harmony, Vinculum's own engine runs, as in 1.0.0.
+- The switch `hooks.harmonyBridge = auto|on|off` in `vinculum.core.ini` (default `auto`), and one log line
+  "Hook engine: ..." that says which engine runs and why.
+- Early warning: Core checks for overwritten hooks at the main menu, when a campaign is built and at each
+  `GameReady` (before, only at `GameReady`, which did not come when its own hook was overwritten). Each one gets a
+  WARN line with the other mod's Harmony id when known, and the main-menu line shows a red problem.
+- `GameReady` watchdog: when a campaign is built but `GameReady` does not come in 15 seconds, one ERROR line says so.
+- `Hook.FindOverwritten()` entries now end with the cause (for example "Harmony patches of <id> replaced
+  Vinculum's own detour").
+- No API change. Code mods built for 1.0.0 work without a rebuild. The `version.dll` stub is the same (stub
+  version 2): players do not copy it again.
+
 ## 1.0.0
 
 The first public version, for Terra Invicta 1.0.65.

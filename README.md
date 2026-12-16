@@ -1,6 +1,6 @@
 # Vinculum SDK
 
-The SDK and the guide for Vinculum Core 1.0.0, the script extender for Terra Invicta 1.0.65 (single player).
+The SDK and the guide for Vinculum Core 1.0.1, the script extender for Terra Invicta 1.0.65 (single player).
 
 ## What Vinculum is
 
@@ -82,7 +82,7 @@ Git.
    `<game folder>` is the folder with `TerraInvicta.exe`. The build copies your mod to
    `<game folder>\Mods\Enabled\<your mod>\`.
 5. Start the game. The line at the top left of the main menu shows
-   `Vinculum Core 1.0.0 · 1 code mod · no problems`.
+   `Vinculum Core 1.0.1 · 1 code mod · no problems`.
 6. Open `<game folder>\Mods\VinculumData\logs\vinculum.log`. Your mod's lines have your id in front.
 
 Next: read the [10-minute quick start](https://biasnil.github.io/Vinculum-SDK/#10-minute-quick-start) of the guide.
@@ -97,7 +97,7 @@ Your editor can show the docs of the API while you type. The steps are in
 - On the Steam Workshop, add Vinculum Core as a **Required item** of your mod.
 - Never ship a file of Vinculum Core with your mod: no `Vinculum.*.dll`, no `version.dll`, no file from this SDK
   except your own copy of the template.
-- Say "needs Vinculum Core 1.0.0 or later" in your mod's description.
+- Say "needs Vinculum Core 1.0.1 or later" in your mod's description.
 
 ## Help and bug reports
 

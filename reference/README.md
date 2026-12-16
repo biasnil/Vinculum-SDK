@@ -1,6 +1,6 @@
 # Reference
 
-The docs of every public type and member of Vinculum Core 1.0.0, with an example for each library call. They are
+The docs of every public type and member of Vinculum Core 1.0.1, with an example for each library call. They are
 generated from the code of each release. Do not edit them.
 
 | File | What |

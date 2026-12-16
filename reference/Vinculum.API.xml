@@ -6412,7 +6412,7 @@
         </member>
         <member name="T:Vinculum.Status">
             <summary>
-            The problems of this session, as the player sees them: the main-menu line ("Vinculum Core 1.0.0 · N code mods ·
+            The problems of this session, as the player sees them: the main-menu line ("Vinculum Core 1.0.1 · N code mods ·
             2 problems", with a second line that points to Mods/VinculumData/logs) and the summary line in Unity's
             Player.log. Vinculum's own errors and warnings and every <see cref="M:Vinculum.ModLog.Error(System.String)" /> are added automatically;
             the full text is always in vinculum.log.
