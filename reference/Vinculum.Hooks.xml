@@ -76,8 +76,8 @@
              is never null inside it, even when the game calls the method on another thread during installation.
              </example>
              <remarks>
-             <para>Two engines, one API. When Harmony is in the game (Unity Mod Manager or BepInEx is on; Vinculum Core 1.0.1
-             and later, switch <c>hooks.harmonyBridge</c> in vinculum.core.ini), every hook is installed as a Harmony patch
+             <para>Two engines, one API. When Harmony is in the game (Unity Mod Manager or BepInEx is on; since version 1.0.1,
+             switch <c>hooks.harmonyBridge</c> in vinculum.core.ini), every hook is installed as a Harmony patch
              (Harmony id "vinculum.core", one transpiler with priority Last): Harmony mods' prefixes run before all Vinculum
              hooks of the method, their postfixes after, in any load order, and the oldest hook's Original runs the game's
              code with their transpilers. A Harmony prefix that skips the original also skips the Vinculum hooks. Without

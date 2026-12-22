@@ -1,4 +1,4 @@
-# Vinculum library features (Vinculum Core 1.0.1, game 1.0.65)
+# Vinculum library features (Vinculum Core 1.1.1, game 1.0.65)
 
 This file is generated from the feature table in `Vinculum.API` of each release. Do not edit it.
 It lists all 103 features. `Features.IsAvailable(id)` takes the id or any path in "Other paths".

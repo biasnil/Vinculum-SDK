@@ -1,20 +1,22 @@
 # Vinculum SDK
 
-The SDK and the guide for Vinculum Core 1.0.1, the script extender for Terra Invicta 1.0.65 (single player).
+The SDK and the guide for Vinculum Core 1.1.1, the script extender for Terra Invicta 1.0.65 (single player).
 
 ## What Vinculum is
 
 Terra Invicta loads data from mods: JSON templates, text and pictures. It does not load code. Vinculum Core is a mod
 that lets mods run C# code in the game.
 
-- **Code mods.** A code mod is a normal Terra Invicta mod with a C# DLL. Vinculum Core starts it at the main menu and
+- **Code mods.** A code mod is a normal Terra Invicta mod with C# code. Vinculum Core starts it at the main menu and
   gives it events, settings, data for each save, hooks on game methods and a library of ready calls.
-- **Data mods.** A data mod has no DLL. Its YAML files add, copy, change and turn off templates, set text and show
+- **DLL or scripts.** The code is a DLL that you build, or C# source files that you do not build. The mod Vinculum Script
+  compiles the source files when the game starts.
+- **Data mods.** A data mod has no code. Its YAML files add, copy, change and turn off templates, set text and show
   messages.
 - **The library.** `Actions`, `GameEvents`, `Content`, `UI`, `Query` and `Features` are in Vinculum Core, in the same
   DLL as the rest of the API.
 - **What players install.** Players subscribe to Vinculum Core on the Steam Workshop and copy one file,
-  `version.dll`, into the game folder once.
+  `version.dll`, into the game folder once. For script mods, they also subscribe to Vinculum Script.
 - **It changes nothing alone.** Vinculum Core on its own does not change the game. It only runs the mods that the
   player enables.
 
@@ -25,6 +27,7 @@ Vinculum Core is not affiliated with Pavonis Interactive or Hooded Horse.
 | What | Where |
 |---|---|
 | Vinculum Core (the mod that players install) | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3855923101) |
+| Vinculum Script (for mods with C# source files) | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858774731) |
 | The Vinculum Guide (quick start, concepts, cookbook, reference) | [biasnil.github.io/Vinculum-SDK](https://biasnil.github.io/Vinculum-SDK/) |
 | The SDK zip and the guide as a PDF | [Releases](https://github.com/biasnil/Vinculum-SDK/releases/latest) |
 | Questions and help | [Discord](https://discord.gg/2pH3xnXnfK) |
@@ -34,12 +37,13 @@ Vinculum Core is not affiliated with Pavonis Interactive or Hooded Horse.
 
 | Folder or file | What |
 |---|---|
-| [`docs/modding.md`](docs/modding.md) | The code mod manual: how a code mod is built, started and shipped, with the 1.0.0 API. Section 11: the library. |
+| [`docs/modding.md`](docs/modding.md) | The code mod manual: how a code mod is built, started and shipped. Section 11: the library. Section 12: C# Script. Section 13: the kit. |
 | [`docs/YAML.md`](docs/YAML.md) | The YAML data files: every section and key. |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Every library feature id (103), with its part and its availability rule. |
 | `docs/index.html` | The Vinculum Guide as one page. GitHub Pages shows it at the guide link above. |
 | [`reference/`](reference/README.md) | `Vinculum.API.xml` and `Vinculum.Hooks.xml`: the docs of every public type and member, with an example for each library call. Your editor can show them (IntelliSense). |
 | [`TemplateMod/`](TemplateMod/Main.cs) | A project that builds: `TemplateMod.csproj`, `Main.cs` (a setting, an event, a hook, the library), `Mod/ModInfo.json` and `Mod/Vinculum/templatemod.yaml`. |
+| [`TemplateScript/`](TemplateScript/Vinculum/Scripts/Main.cs) | A script mod that works, with nothing to build: `ModInfo.json`, `TemplateScript.en`, and `Main.cs` and `MissionBonus.cs` in `Vinculum/Scripts/`. |
 | [`CHANGELOG.md`](CHANGELOG.md) | What each version has. |
 | [`LICENSE.txt`](LICENSE.txt) | The license. |
 
@@ -55,15 +59,29 @@ Git.
 2. Vinculum Core from the Steam Workshop.
 3. The file `version.dll` next to `TerraInvicta.exe`. It is in the folder `Copy to Game Folder` of Vinculum Core.
 4. "Use Mods" on in the game's Mods menu.
+5. Vinculum Script from the Steam Workshop, only for script mods.
 
-**Modders** also need:
+**Modders** of a script mod need a text editor, and nothing more.
+
+**Modders** of a DLL mod also need:
 
 1. The .NET SDK, for the `dotnet build` command. The project is for .NET Framework 4.7.2 (`net472`). When Visual
    Studio's reference files for .NET Framework 4.7.2 are not on your PC, the first build downloads them from NuGet.
 2. Vinculum Core installed as a player installs it, and started once. The build reads the game's DLLs from
    `<game folder>\TerraInvicta_Data\Managed` and Core's DLLs from its mod folder.
 
-## Quick start
+## Quick start: a script mod
+
+1. Install Vinculum Core as in step 1 of the DLL mod below. Subscribe to Vinculum Script too.
+2. Close the game. Copy the folder `TemplateScript/` to `<game folder>\Mods\Enabled\` and rename the copy.
+3. In its `ModInfo.json`, set `title`, `author` and `VinculumId` (for example `you.mymod`).
+4. Start the game. The line at the top left of the main menu shows
+   `Vinculum Core 1.1.1 · 1 code mod · no problems`.
+5. Open `<game folder>\Mods\VinculumData\logs\vinculum.log`. It has the line "scripts compiled" for your mod. When a file
+   has an error, the log gives the file, the line and the column.
+6. Change `Vinculum\Scripts\Main.cs`. The next start of the game compiles it again.
+
+## Quick start: a DLL mod
 
 1. Install Vinculum Core: subscribe on the Steam Workshop, start the game once, then close it. Copy
    `Mods\Enabled\Vinculum Core\Copy to Game Folder\version.dll` into the game folder, next to `TerraInvicta.exe`.
@@ -82,7 +100,7 @@ Git.
    `<game folder>` is the folder with `TerraInvicta.exe`. The build copies your mod to
    `<game folder>\Mods\Enabled\<your mod>\`.
 5. Start the game. The line at the top left of the main menu shows
-   `Vinculum Core 1.0.1 · 1 code mod · no problems`.
+   `Vinculum Core 1.1.1 · 1 code mod · no problems`.
 6. Open `<game folder>\Mods\VinculumData\logs\vinculum.log`. Your mod's lines have your id in front.
 
 Next: read the [10-minute quick start](https://biasnil.github.io/Vinculum-SDK/#10-minute-quick-start) of the guide.
@@ -94,10 +112,10 @@ Your editor can show the docs of the API while you type. The steps are in
 
 ## Shipping your mod
 
-- On the Steam Workshop, add Vinculum Core as a **Required item** of your mod.
+- On the Steam Workshop, add Vinculum Core as a **Required item** of your mod. For a script mod, add Vinculum Script too.
 - Never ship a file of Vinculum Core with your mod: no `Vinculum.*.dll`, no `version.dll`, no file from this SDK
-  except your own copy of the template.
-- Say "needs Vinculum Core 1.0.1 or later" in your mod's description.
+  except your own copy of a template.
+- Say "needs Vinculum Core 1.1.1 or later" in your mod's description.
 
 ## Help and bug reports
 

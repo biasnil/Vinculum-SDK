@@ -1,11 +1,11 @@
 # Reference
 
-The docs of every public type and member of Vinculum Core 1.0.1, with an example for each library call. They are
+The docs of every public type and member of Vinculum Core 1.1.1, with an example for each library call. They are
 generated from the code of each release. Do not edit them.
 
 | File | What |
 |---|---|
-| `Vinculum.API.xml` | The namespace `Vinculum` (the Core API and the library: `Actions`, `GameEvents`, `Content`, `UI`, `Query`, `Features`) and `Vinculum.Library` (the support types). |
+| `Vinculum.API.xml` | The namespace `Vinculum` (the Core API and the library: `Actions`, `GameEvents`, `Content`, `UI`, `Query`, `Features`) `Vinculum.Library` (the support types) and `Vinculum.Kit` (the kit). |
 | `Vinculum.Hooks.xml` | The namespace `Vinculum.Hooks` (`Hook.Find`, `Hook.Install`, the `Hook` object). |
 
 The same members are in the "Reference" of the [Vinculum Guide](https://biasnil.github.io/Vinculum-SDK/#reference).

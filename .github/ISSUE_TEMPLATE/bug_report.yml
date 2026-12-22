@@ -37,7 +37,7 @@ body:
     attributes:
       label: The line at the top left of the main menu
       description: Copy all of the line.
-      placeholder: "Vinculum Core 1.0.1 · 1 code mod · 2 problems"
+      placeholder: "Vinculum Core 1.1.1 · 1 code mod · 2 problems"
   - type: textarea
     id: mods
     attributes:

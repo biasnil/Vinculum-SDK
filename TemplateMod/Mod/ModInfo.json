@@ -1,12 +1,12 @@
 {
 	"title": "Template Mod",
 	"author": "Your name",
-	"description": "What the mod does. Needs Vinculum Core 1.0.1 or later.",
+	"description": "What the mod does. Needs Vinculum Core 1.1.1 or later.",
 	"mod url": "",
 	"LoadOrder": 10,
 	"VinculumId": "yourname.templatemod",
 	"VinculumEntry": "TemplateMod.Main",
-	"VinculumMinVersion": "1.0.0",
+	"VinculumMinVersion": "1.1.1",
 	"TemplatesToConcatArrays": [
 
 	],

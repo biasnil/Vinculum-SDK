@@ -1,10 +1,9 @@
-# YAML data files for Vinculum Core 1.0.1
+# YAML data files for Vinculum Core 1.1.1
 
 This guide is for modders. It tells how to change and add game content with YAML files, with no code. For code
 mods and the C# side, see `modding.md`.
 
-YAML is data only. It never runs code. There is no script language in Vinculum. Logic ("when", "if", "every") is
-C# in a code mod. A YAML file can only name a handler, a timer or a condition that a code mod registered.
+YAML is data only. It never runs code. Logic ("when", "if", "every") is C# in a code mod (a DLL or C# scripts). A YAML file can only name a handler, a timer or a condition that a code mod registered.
 
 ## 1. Where the files go
 
@@ -23,6 +22,8 @@ C# in a code mod. A YAML file can only name a handler, a timer or a condition th
 normal mod folder with a `ModInfo.json` and a `Vinculum` folder. It has no `VinculumEntry`; a `VinculumId` in it is
 not used. Its owner id is `data:` plus the folder name in lower case, with each character that is not a-z or 0-9
 changed to `-` (folder "My Mod" gives `data:my-mod`). Write "Needs Vinculum Core" in the description of a data mod.
+A mod with C# scripts and YAML files needs `"VinculumEntry": ""` (an empty value). Without it, Core reads its YAML as the
+YAML of a data mod.
 
 ## 2. When Core reads the files, and in which order
 
@@ -46,7 +47,7 @@ section is at most once in a file.
 ```yaml
 vinculum: 1                 # required, the first key
 requires:                   # optional: skip this file when one of these does not run
-  - vinculum.core>=1.0.0
+  - vinculum.core>=1.1.1
   - other.mod
 add: ...
 patch: ...

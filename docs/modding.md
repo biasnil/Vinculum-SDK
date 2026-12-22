@@ -1,18 +1,20 @@
-# Making a code mod for Vinculum Core 1.0.1
+# Making a code mod for Vinculum Core 1.1.1
 
-This guide is for modders. It covers how a code mod is laid out, built, started and shipped, and the 1.0.0 API.
+This guide is for modders. It covers how a code mod is laid out, built, started and shipped, and the API.
 The exact members and their docs are in `Vinculum.API.xml` and `Vinculum.Hooks.xml` (Vinculum SDK);
-the SDK's `TemplateMod` is a working starting point.
+the SDK's `TemplateMod` (a DLL mod) and `TemplateScript` (a C# Script mod, nothing to build) are working starting
+points.
 
 Vinculum Core is proprietary (© 2026 BiasNil). You may build and publish mods that use it and reference its API;
 you may not ship any of its files. See `LICENSE.txt`.
 
 ## 1. What a code mod is
 
-A code mod is a normal Terra Invicta mod with a C# DLL. It shows in the game's Mods list and is turned on and off
+A code mod is a normal Terra Invicta mod with C# code: a DLL that you build (sections 2 to 10), or C# source files that
+the mod Vinculum Script compiles when the game starts (section 12). It shows in the game's Mods list and is turned on and off
 there, like any mod.
 
-Vinculum has no script language. Like RimWorld, all logic is C# in a code mod. Everything else is data: template
+All logic is C# in a code mod, as in RimWorld. Everything else is data: template
 files, `.vjson` and text files.
 
 Vinculum Core also contains a library of ready calls, in the same DLL (`Vinculum.API`) and the same
@@ -56,6 +58,7 @@ lists every feature id with its availability rule.
 Mods\Enabled\MyMod\
   ModInfo.json                    the game's mod file plus the Vinculum fields (section 2)
   Version\MyMod.v1.0.65.dll       your DLL, one file per game version (section 6)
+  Vinculum\Scripts\*.cs           C# source files, in place of a DLL or next to it (section 12)
   Localization\MyMod.en, …        text, one file per language (optional, section 9; the mod root works too)
   TITraitTemplate.json            plain template data (optional)
   TITraitTemplate.vjson           template entries that name your classes (optional, section 9)
@@ -74,13 +77,13 @@ a template file and refuses anything else.
 {
 	"title": "My Mod",
 	"author": "You",
-	"description": "What it does. Needs Vinculum Core 1.0.1 or later.",
+	"description": "What it does. Needs Vinculum Core 1.1.1 or later.",
 	"mod url": "",
 	"LoadOrder": 10,
 	"VinculumId": "you.mymod",
 	"VinculumEntry": "MyMod.Main",
-	"VinculumMinVersion": "1.0.0",
-	"VinculumRequires": ["vinculum.core>=1.0.0", "someone.basemod>=1.2.0"],
+	"VinculumMinVersion": "1.1.1",
+	"VinculumRequires": ["vinculum.core>=1.1.1", "someone.basemod>=1.2.0"],
 	"TemplatesToConcatArrays": [],
 	"TemplatesToReplaceArrays": [],
 	"TemplatesToReplace": []
@@ -90,9 +93,9 @@ a template file and refuses anything else.
 | Field | Meaning |
 |---|---|
 | `VinculumId` | Your mod's id, unique and stable (`author.modname`). Names your log lines, config file and save data. If two enabled mods have the same id (a Workshop copy and a manual copy), only the first starts. |
-| `VinculumEntry` | Full name of the class that implements `Vinculum.IVinculumMod` (public, constructor without arguments). |
+| `VinculumEntry` | Full name of the class that implements `Vinculum.IVinculumMod` (public, constructor without arguments). A mod with scripts only does not need it (section 12). |
 | `VinculumMinVersion` | Oldest Vinculum Core your mod works with ("1.0.0" or ">=1.0.0"). On an older Core the mod is not started and the player sees why. Set it to the Core version you built against. |
-| `VinculumRequires` | Optional: code mods that must be enabled, as a JSON array or a comma-separated string. Each entry is `id` or `id>=version`. `id>=version` also needs that version or newer: the other mod's ModInfo `version`, or its DLL version if it has none. `vinculum.core>=x` checks Vinculum Core itself (the same as `VinculumMinVersion`). If an entry is not met, or has another form, your mod is not started and the player sees why. Required mods start before yours. If a required mod fails its start (`EarlyStart` or `Start`), your mod is not started, or is removed. Vinculum does not stop your mod when a required mod is removed after the start; use `Api.OwnerRemoved` for that. |
+| `VinculumRequires` | Optional: code mods that must be enabled, as a JSON array or a comma-separated string. Each entry is `id` or `id>=version`. `id>=version` also needs that version or newer: the other mod's ModInfo `version`, or its DLL version if it has none. `vinculum.core>=x` checks Vinculum Core itself (the same as `VinculumMinVersion`), and `vinculum.script>=x` checks the Vinculum Script mod. If an entry is not met, or has another form, your mod is not started and the player sees why. Required mods start before yours. If a required mod fails its start (`EarlyStart` or `Start`), your mod is not started, or is removed. Vinculum does not stop your mod when a required mod is removed after the start; use `Api.OwnerRemoved` for that. |
 | `LoadOrder` | The game's own field. Vinculum starts code mods by `VinculumRequires`, then `LoadOrder`, then title, so the player sets one order for templates and code. |
 
 ## 3. Building
@@ -328,7 +331,7 @@ the game saves floats through `System.Decimal` (max about 7.9e28); clamp with `G
 
 Vinculum's problems (a mod not started, an event not available, a hook turned off) are counted in `Status`
 (`Errors`, `Warnings`, `Problems`) and shown in the main-menu line
-"Vinculum Core 1.0.1 · N code mods · M problems". `Status.Add(level, text)` adds your own short entry; use it
+"Vinculum Core 1.1.1 · N code mods · M problems". `Status.Add(level, text)` adds your own short entry; use it
 only for something the player must act on.
 
 ### Debug lines
@@ -381,7 +384,7 @@ Hook.Install(target, (self, mission, councilor, state, spent, revalidate) =>
   gets the original's result. The original runs once only: if your `Original` call returned before the throw, the
   caller gets that result; if the throw came first, the guard runs the original then (a method that returns by `ref`
   runs it again). After `Hook.ErrorLimit` (20) errors the hook turns itself off (`Disabled`).
-- **Other tools (Harmony, Unity Mod Manager, BepInEx), from Vinculum Core 1.0.1:** see "Hooks and Harmony mods"
+- **Other tools (Harmony, Unity Mod Manager, BepInEx), since version 1.0.1:** see "Hooks and Harmony mods"
   below. In short: when Harmony is in the game, your hooks and the Harmony mods' patches on the same method work
   together, in any load order. Your code does not change.
 - **Owner:** hooks installed during your `Start`/`EarlyStart` are owned by your mod id (`Hook.CurrentOwner`).
@@ -394,7 +397,7 @@ Hook.Install(target, (self, mission, councilor, state, spent, revalidate) =>
   instruction, or a RIP-relative or branch instruction, in the first 12 bytes.
 - Methods the JIT inlines into their callers cannot be hooked reliably (small getters); hook the caller instead.
 
-### Hooks and Harmony mods (Vinculum Core 1.0.1)
+### Hooks and Harmony mods (since version 1.0.1)
 
 Unity Mod Manager (`winhttp.dll`) and BepInEx bring Harmony; Vinculum uses `version.dll`. All can be installed
 together. Vinculum has two hook engines behind the same `Hook` API:
@@ -530,10 +533,15 @@ plus the suffix the game adds. In code, `Loc.T(key)` returns the text.
   (`%USERPROFILE%\AppData\LocalLow\Pavonis Interactive\TerraInvicta\DummyItemContentFolder<number>`, a new one
   each session; "Open Mod Folder" opens it). Copy your mod's files into it, replacing its sample `ModInfo.json`.
   Mod Name must match your `<Mod Name>.png`. Add **Vinculum Core as a Required item** on your Workshop page and
-  say "needs Vinculum Core 1.0.1 or later" in the description.
+  say "needs Vinculum Core 1.1.1 or later" in the description. A mod with C# scripts also needs **Vinculum Script** as
+  a Required item.
 - Updates: subscribe to your own item, copy the new files into
   `<library>\steamapps\workshop\content\1176470\<your item id>` and use "Update existing Mod". A second
   "Upload New Mod" creates a second item, and subscribers stay on the old one.
+- Players get an update when the game copies it to `Mods\Enabled` in the main menu. Vinculum keeps the DLLs of code mods
+  open, and before version 1.1.1 this copy closed the game. Now the old DLLs are moved out of the way, and the new files
+  work from the next start. So set `VinculumMinVersion` to 1.1.1 or newer. A player who updates from an older version
+  starts the game once with `-novinculum`, quits in the main menu, and removes the option.
 - Every upload from the game makes the item public.
 - Do not include `Vinculum.*.dll`, logs, or config files in your upload.
 - Test with Use Mods on and off, and with Vinculum Core disabled: your `.json` files must still load without it.
@@ -624,3 +632,189 @@ hotkeys:
 ```
 
 The SDK's `TemplateMod` has both: `Main.cs` (C#) and `Mod\Vinculum\templatemod.yaml` (YAML).
+
+## 12. C# Script (needs the mod Vinculum Script; since version 1.1.0)
+
+A code mod can ship C# source files instead of a compiled DLL. The separate mod **Vinculum Script** compiles them
+when the game starts, and Core starts them like any code mod. You need no Visual Studio, no project file, no build
+script and no DLL for each game version: a text editor is enough.
+
+**The files:**
+
+```
+Mods\Enabled\MyMod\
+  ModInfo.json            "VinculumId": "you.mymod", "VinculumRequires": ["vinculum.core>=1.1.1", "vinculum.script>=1.0.0"]
+  Vinculum\Scripts\Main.cs
+  Vinculum\Scripts\Council.cs  (more files and subfolders are fine)
+```
+
+A mod with scripts needs no `VinculumEntry`. All `.cs` files in `Vinculum\Scripts\` (also in subfolders) become
+one assembly. The SDK's `TemplateScript` is such a mod: copy the folder to `Mods\Enabled\` and change it.
+
+> With YAML files in the same mod, add `"VinculumEntry": ""` (an empty value). Without it, Vinculum Core 1.1.1 reads the
+> YAML as the YAML of a data mod: `settings`, `hotkeys`, `buttons` and `timers` do not work.
+
+**The start code:** top-level statements (code outside any class, in one file) run where `IVinculumMod.Start` runs:
+on the start thread, once the game is up, with your mod id as the owner of hooks and handlers.
+
+```csharp
+int bonus = Mod.Config.Get("bonus", 50, "Money for the player each month.");
+
+Events.NewMonth += () =>
+{
+    if (Game.Player != null) Mod.Log.Info($"A new month. The bonus is {bonus}.");
+};
+```
+
+- **`Mod`** is your mod's `ModContext` (section 5): `Mod.Id`, `Mod.Folder`, `Mod.Config`, `Mod.Log`, save data.
+- **No `using` lines needed** for `System`, `System.Collections.Generic`, `System.Linq`,
+  `PavonisInteractive.TerraInvicta`, `Vinculum`, `Vinculum.Hooks`, `Vinculum.Kit` and `Vinculum.Library`. Add others yourself (for example
+  `using UnityEngine;`).
+- **Everything a DLL mod can do works:** the full API, the library, hooks, classes, records. Other files can hold
+  classes only.
+- **C# versions:** scripts compile with the newest C# (14). Tested on the game's runtime:
+
+  | Works | Does not work (clear compile error) |
+  |---|---|
+  | records, `init`, `with`, record structs; target-typed `new`, `and`/`or`/`not` patterns, static lambdas | default interface methods (CS8701) and static abstract interface members (CS8919): the runtime cannot run them |
+  | `required` members; index `^1`; ranges on strings, lists and `Span<T>`; list patterns, also with `..` | array slices `a[1..]` (CS0656: the runtime lacks `RuntimeHelpers.GetSubArray`); use `a.Skip(1).ToArray()` or a `Span` |
+  | `Span<T>`, `stackalloc`, UTF-8 strings `"ab"u8`, function pointers | async streams `IAsyncEnumerable` (CS0234) |
+  | raw strings, generic attributes, file-scoped namespaces, lambda types | module initializers (CS0234): use `[EarlyStart]`, which runs with your mod as the owner and catches errors |
+  | primary constructors, collection expressions, `params` lists, `using` aliases for any type | |
+  | C# 14 `field`, null-conditional assignment `a?.B = c`, extension members | |
+  | tuples, `async`/`await` in methods, nullable annotations | |
+
+  The game's runtime lacks some helper types that the compiler needs (`Index`, `Range`, and the attributes for
+  `required`). Vinculum Script adds them to your mod when the game does not have them.
+- **EarlyStart:** a static method with `[EarlyStart]` (namespace `Vinculum.Kit`) runs where `IVinculumEarly.EarlyStart`
+  runs: on the start thread, after the game's code is loaded and before the game is up. It takes no parameter or
+  the `ModContext`. Install hooks and subscribe events there only. Several methods run in the order of their class
+  name, then their method name. A mod with a DLL and scripts runs the DLL's `EarlyStart` first.
+
+```csharp
+static class StartUp
+{
+    [EarlyStart]
+    static void Early(ModContext mod) => Events.TemplatesLoaded += () => mod.Log.Info("templates loaded");
+}
+```
+- The start code cannot use `await` (error `VS0001`): Vinculum runs it as one call on the start thread. Use `await`
+  in a method or an event handler.
+
+**DLL and scripts in one mod:** a code mod with `VinculumEntry` and a DLL can also have scripts. The scripts can use
+the DLL's classes. They start right after the entry class's `Start`, with the same `Mod`.
+
+**What can reference what:** a script can use the game's assemblies, Vinculum's, your mod's own DLL, and the DLLs and
+scripts of the mods in your `VinculumRequires`.
+
+**Compile errors:** the mod does not start. vinculum.log has each error with file, line and column, for example
+`Vinculum\Scripts\Main.cs(12,5): error CS0103: The name 'Foo' does not exist in the current context`. The main-menu
+line shows a red problem. Compiler warnings are INFO lines.
+
+**The cache:** Vinculum Script compiles a mod once for each change (less than one second). The build goes to
+`Mods\VinculumData\cache\scripts\<id>\` (characters that a file name cannot have become `_`, with a short hash
+added). The compiler runs in its own AppDomain, so it adds nothing to the game's memory. It is built again when a script, the game, Vinculum Core, Vinculum Script
+or a referenced mod changes. You can delete the folder when the game is closed.
+
+**Game updates:** your source is compiled against the player's game. When a game update renames a member that your
+script uses, the player gets a compile error with the file and line, not a crash.
+
+**Shipping:** ship the `.cs` files; never ship the cache. On the Workshop, add both **Vinculum Core** and **Vinculum
+Script** as Required items. A script is full C# code with the same rights as a DLL mod: it is not a sandbox.
+
+## 13. The kit (namespace `Vinculum.Kit`; since version 1.1.0)
+
+The kit is the small framework that bigger mods build again and again: parts of a mod that turn on and off alone, a
+check of the game members they need, and safe hooks. It works in DLL mods and in C# scripts (scripts have
+`using Vinculum.Kit;` already).
+
+**A feature** is one part of your mod. It turns itself off when something fails, and the rest of the mod keeps working.
+
+```csharp
+FeatureSet features = ModFeatures.Start(Mod, masterSwitch: "general.enabled");   // in Start, or a script's start code
+
+class SeventhSeat : ModFeature
+{
+    public override string Id => "council.seventhSeat";
+    public override string Switch => "council.seventhSeat";   // true/false in your ini, read live
+    static Hook<Func<TIFactionState, int>> _h;
+
+    protected override bool Probe(GameProbe p) => p.Getter(typeof(TIFactionState), "maxCouncilSize") != null;
+
+    protected override void Install() =>
+        InstallHook(typeof(TIFactionState), "get_maxCouncilSize", Type.EmptyTypes,
+                    (Func<TIFactionState, int>)(f => Active ? Math.Max(7, _h.Original(f)) : _h.Original(f)), out _h);
+}
+```
+
+- **`ModFeatures.Start(mod, masterSwitch, assembly)`** finds every `ModFeature` class (default: in the calling
+  assembly), makes one object each, orders them (`Order`, then `Id`) and starts them: switch, `Probe`, `Install`. It
+  writes "id on" per feature and "Kit: 3 of 4 features on (off: ...)". It returns a `FeatureSet` (`All`, `Get(id)`,
+  `OnCount`). Call it once per assembly: a mod with a DLL and scripts can call it in both.
+- **Off:** an exception in `Probe` or `Install`, a failed probe check, a hook that cannot be installed, or a hook that
+  Vinculum turned off after 20 errors turns the feature off with one WARN line: "id off: reason". The first reason
+  counts. `Fail(why, e)` does it yourself.
+- **`Active`** is true when the feature is on, the master switch and its own `Switch` are on, its `Needs` are met
+  (`Nothing`, `Campaign` (the default) or `CampaignUi`) and, in a skirmish, `InSkirmish` is true. Read it in every
+  hook: a feature that goes off keeps its hooks, so each hook must then only call `Original`.
+- **Event methods** (main thread): `OnGameReady(loaded)`, `OnCampaignUi()`, `OnLeaving()`, `OnActiveChanged(active)`.
+  An exception in the first two (or in `OnActiveChanged(true)`) turns the feature off. In a campaign the order is
+  `OnCampaignUi`, then `OnGameReady`; every feature gets the event method before any `OnActiveChanged` of that event.
+  When the library's UI part is off, GameReady stands in for the campaign UI and CampaignUnloaded for scene leaving
+  (`OnLeaving` can then come twice in a row).
+- **Helpers in a feature:** `InstallHook(type, method, args, replacement, out hook)` (the mod is the owner; false and
+  off when it fails), `Guard(work)` / `Guard(work, fallback)`, `Note(key, text)` (one INFO line per key).
+
+**`GameProbe`**: `Method`, `MethodNoArgs`, `Constructor`, `Field` (optional exact type), `Property`, `Getter`,
+`GameType(fullName)`, `EnumMember`, `Check(ok, what)`. Each returns what it found or null, and records what is missing.
+`Ok` and `Missing` ("missing TIFactionState.foo (field)"). A missing method lists the overloads that exist.
+
+**`Reflect`**: `FindType` (cached), `FindMethod`, `FindField`, `FindProperty`, `FindConstructor`, and compiled
+accessors that allocate nothing: `Field<TOwner, T>(name)` (`Get`, `Set`), `Property<TOwner, T>(name)` (a getter
+delegate), `Method<TDelegate>(type, name, args)`.
+
+**`ModTexts`**: `new ModTexts(Mod, "MyMod.")`, then `T("Window.Title", args)`. A missing text gives the key and one WARN
+line per key (no WARN line when the library's UI part is off). `Has(key)`.
+
+**`ModLog.WarnOnce(key, text)` / `InfoOnce(key, text)`**: one line per key for the session.
+
+**More feature options** (all optional):
+
+- **`Requires`** (feature ids of the same assembly): the feature starts after them. When one of them is off at start,
+  or turns off later, this feature turns off too: "needs X, which is off". An unknown id or a cycle turns it off.
+- **Degraded:** `using (p.Optional()) { ... }` in `Probe` (or `p.Optional(ok, what)`): a missing member there does not
+  turn the feature off; the feature works only in part. `Degrade(why)` does the same from your code. `Degraded` and
+  `DegradedReasons` tell it; the start line says "id on (works only in part)", and `FeatureSet.ToString()` lists it.
+- **Error limit:** `ErrorLimit` (default 0: no limit) and `Error(what, e)`. For errors that your own code catches
+  (for example in a hook): the first one writes a WARN line; at the limit the feature turns off. `ErrorCount` counts.
+- **`ActiveWhen()`:** an extra condition for `Active`, for example your own settings. The event methods still come
+  when it gives false, so the feature can prepare. A settings change makes the kit check `Active` again; for another
+  reason, call `RefreshActive()`. An exception in it turns the feature off.
+- **Part hooks:** `InstallPartHook(part, type, method, args, replacement, out hook)`. When the hook cannot go in (or
+  Vinculum turns it off after 20 errors), only that part turns off: the feature stays on and is degraded.
+  `PartWorks(part)` tells if the part still works. `Degrade(key, why)` writes one line per key.
+- **More event methods:** `OnProjectCompleted(faction, project)` (in a campaign). `OnLeaving` also comes for a
+  feature that turned off after its `Install` ran, so it can put back what it changed.
+- **Before the features:** `FeatureSet.BeforeGameReady` and `FeatureSet.BeforeProjectCompleted` run your mod code
+  before any feature sees the event (for example a scan that the features need). `FeatureSet.RequestRefresh()` asks
+  for a check of every feature's `Active`.
+- **Test switch:** `ModFeatures.Start(Mod, testSwitch: "test.offFeatures")`: the feature ids in that ini key (comma
+  list) turn off at start, before their probe. For your own tests.
+- **Fast switches:** `Active` reads the switch values from a cache; a settings change clears it. So `Active` takes no
+  lock, and a bad ini value gives one WARN line, not one per read.
+- **`Note(key, text)`** is public: other classes of the mod can write a note for a feature.
+- **`Mod.Log.Verbose(text)`:** a "[verbose]" INFO line, written only while `Mod.Log.VerboseOn` is true. Set it from a
+  dev setting of your mod. Unlike `Mod.Log.Debug`, it also works in the players' Release build.
+
+**`KitSettings`**: declares settings on the "Mod settings" screen (`UI.Settings`) with labels from your text files.
+
+```csharp
+var settings = new KitSettings(Mod, new ModTexts(Mod, "MyMod."));
+settings.Section("General");                                 // text "MyMod.Section.General", else "General"
+ModSetting<bool> on = settings.Toggle("general.enabled", true); // label "MyMod.Setting.general.enabled" (+ ".Desc")
+settings.FeatureSwitches(features, "Features");             // one check box per feature with a Switch
+```
+
+`Toggle`, `Int`, `Float`, `Choice`, `Text` and `Hotkey` match `UI.Settings`; a missing label text shows the key, a
+missing description shows none. Each one takes an optional `applies:` value (`SettingApplies.OnLoad` or `OnRestart`)
+for the tag on the screen. `Settings` gives the `ModSettings` underneath.

@@ -1,0 +1,9 @@
+TemplateScript.Hello=Hello from Template Script Mod.
+TemplateScript.Section.General=General
+TemplateScript.Section.Parts=Parts of the mod
+TemplateScript.Setting.general.enabled=Mod on
+TemplateScript.Setting.general.enabled.Desc=Turns every part of the mod on or off.
+TemplateScript.Setting.mission.bonusAmount=Mission bonus
+TemplateScript.Setting.mission.bonusAmount.Desc=Added to your councilors' mission success chance (0.05 = +5 %). 0 = no change.
+TemplateScript.Setting.mission.bonus=Mission bonus part
+TemplateScript.Setting.mission.bonus.Desc=Turns the mission bonus on or off.

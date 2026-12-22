@@ -1,12 +1,13 @@
-Vinculum Core - License
-=======================
+Vinculum Core and Vinculum Script - License
+===========================================
 
 Copyright (c) 2026 BiasNil. All rights reserved.
 
 Vinculum Core is proprietary software. It is not open source. This license covers every file of the
 "Vinculum Core" mod (the version.dll stub, Vinculum.Boot.dll, Vinculum.Loader.dll, Vinculum.Hooks.dll, every
-Vinculum.API.*.dll, the install helpers, the documentation and the preview image) and the Vinculum SDK
-(reference documentation and the template mod). Together they are called "the Software" below.
+Vinculum.API.*.dll, the install helpers, the documentation and the preview image), the "Vinculum Script" mod
+(Vinculum.Script.dll, its documentation and its preview image; not its Compiler folder, see section 7) and the
+Vinculum SDK (reference documentation and the template mod). Together they are called "the Software" below.
 
 1. Personal use
    You may download, install and use the Software free of charge to play Terra Invicta.
@@ -41,6 +42,11 @@ Vinculum.API.*.dll, the install helpers, the documentation and the preview image
 
 6. End of the license
    Your rights under this license end at once if you break its terms. Sections 3, 5 and 6 stay in force.
+
+7. Third-party files
+   The Compiler folder of the Vinculum Script mod holds the Roslyn C# compiler and its helper libraries,
+   (c) .NET Foundation and Contributors, under the MIT licence (Compiler\LICENSE.txt). This license does not
+   cover those files; their own licence applies to them.
 
 Vinculum Core is not affiliated with Pavonis Interactive, Hooded Horse or Valve. Terra Invicta belongs to
 its owners. To ask for permission, contact BiasNil through the Vinculum Core page on the Steam Workshop,

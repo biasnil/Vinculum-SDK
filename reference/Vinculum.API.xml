@@ -649,6 +649,734 @@
             </code>
             </example>
         </member>
+        <member name="T:Vinculum.Kit.EarlyStartAttribute">
+            <summary>
+            Marks a static method of a C# script mod that runs at EarlyStart (since version 1.1.0): on Vinculum's start
+            thread, right after the game's code is loaded and before the game has started. Use it for hooks that must
+            catch the game's start-up. The method takes no parameter, or the mod's <see cref="T:Vinculum.ModContext" />.
+            </summary>
+            <remarks>
+            The same rules as <see cref="M:Vinculum.IVinculumEarly.EarlyStart(Vinculum.ModContext)" />: the game has no GameControl, no campaign and no main
+            thread work yet, so install hooks and subscribe events only. <c>Mod</c> is already set. Several methods run in
+            the order of their class name, then their method name. An exception stops the mod (its hooks and handlers are
+            removed), as for a DLL mod. DLL mods use <see cref="T:Vinculum.IVinculumEarly" /> instead.
+            </remarks>
+            <example>
+            <code>
+            static class StartUp
+            {
+                [EarlyStart]
+                static void Early(ModContext mod) =&gt;
+                    Events.TemplatesLoaded += () =&gt; mod.Log.Info("the game's templates are loaded");
+            }
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.EarlyStartAttribute.RunAll(System.Reflection.Assembly,Vinculum.ModContext)">
+            <summary>
+            Runs every <see cref="T:Vinculum.Kit.EarlyStartAttribute" /> method of <paramref name="assembly" /> for <paramref name="mod" />.
+            Vinculum Script's generated entry class calls it; a mod does not need to.
+            </summary>
+            <param name="assembly">The script assembly.</param>
+            <param name="mod">The mod.</param>
+            <returns>How many methods ran.</returns>
+            <exception cref="T:System.InvalidOperationException">A marked method is not static or has other parameters (the message names it).</exception>
+            <example>
+            <code>
+            int n = EarlyStartAttribute.RunAll(typeof(MyHooks).Assembly, Mod);
+            </code>
+            </example>
+        </member>
+        <member name="T:Vinculum.Kit.GameProbe">
+            <summary>
+            Checks that the game members a feature needs exist, before anything is installed (the kit, since version 1.1.0).
+            Each check returns the member it found (or null) and records what is missing; <see cref="T:Vinculum.Kit.ModFeature" /> turns
+            the feature off with <see cref="P:Vinculum.Kit.GameProbe.Missing" /> when one check failed.
+            </summary>
+            <remarks>
+            Public and private members, static and instance, on the type and its base types. A game type that a game update
+            removed fails already when the probe method is compiled; the feature then turns off with that error.
+            </remarks>
+            <example>
+            <code>
+            protected override bool Probe(GameProbe p)
+            {
+                p.Method(typeof(TIFactionState), "AddToCurrentResource", typeof(float), typeof(FactionResource), typeof(bool));
+                p.Field(typeof(TIFactionState), "councilors");
+                return true;   // a failed check above turns the feature off with "missing ..."
+            }
+            </code>
+            </example>
+        </member>
+        <member name="P:Vinculum.Kit.GameProbe.Ok">
+            <summary>True when every check so far passed.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.GameProbe.Missing">
+            <summary>"missing A.b, C.d" (empty when <see cref="P:Vinculum.Kit.GameProbe.Ok" />).</summary>
+        </member>
+        <member name="P:Vinculum.Kit.GameProbe.Failed">
+            <summary>The checks that failed, in order.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.GameProbe.OptionalMissing">
+            <summary>The optional checks that failed: the feature still starts, but works only in part (degraded).</summary>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Optional">
+            <summary>
+            Starts a block of optional checks: until the result is disposed, a failed check does not turn the feature
+            off; it marks the feature as working only in part (<see cref="P:Vinculum.Kit.ModFeature.Degraded" />). The checks still
+            return null for what is missing.
+            </summary>
+            <example>
+            <code>
+            protected override bool Probe(GameProbe p)
+            {
+                p.Method(typeof(TIFactionState), "AddToCurrentResource", typeof(float), typeof(FactionResource), typeof(bool));
+                using (p.Optional())
+                    _tooltip = p.Method(typeof(TIFactionState), "SomeNewerMethod");   // missing: degraded, not off
+                return true;
+            }
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Optional(System.Boolean,System.String)">
+            <summary>An optional check of your own: when <paramref name="ok" /> is false, the feature works only in part.</summary>
+            <param name="ok">The result of the check.</param>
+            <param name="what">What was checked, for the log.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Method(System.Type,System.String,System.Type[])">
+            <summary>A method by name; with <paramref name="parameters" />, the overload with exactly these parameter types.</summary>
+            <param name="type">The type (or a type derived from the declaring type).</param>
+            <param name="name">The method name.</param>
+            <param name="parameters">The exact parameter types; none: any overload with this name (the first one).</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.MethodNoArgs(System.Type,System.String)">
+            <summary>The overload of a method that takes no parameters.</summary>
+            <param name="type">The type.</param>
+            <param name="name">The method name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Constructor(System.Type,System.Type[])">
+            <summary>A constructor with exactly these parameter types.</summary>
+            <param name="type">The type.</param>
+            <param name="parameters">The parameter types (none: the constructor without parameters).</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Field(System.Type,System.String,System.Type)">
+            <summary>A field; with <paramref name="fieldType" />, also its exact type.</summary>
+            <param name="type">The type.</param>
+            <param name="name">The field name.</param>
+            <param name="fieldType">The exact field type, or null for any type.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Property(System.Type,System.String)">
+            <summary>A property (any accessors).</summary>
+            <param name="type">The type.</param>
+            <param name="name">The property name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Getter(System.Type,System.String)">
+            <summary>The getter method of a property (also a private getter): the method to hook for a property.</summary>
+            <param name="type">The type.</param>
+            <param name="name">The property name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.GameType(System.String)">
+            <summary>A type by its full name ("Namespace.Type"), in any loaded assembly.</summary>
+            <param name="fullName">The full name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.EnumMember(System.Type,System.String)">
+            <summary>A named member of an enum.</summary>
+            <param name="enumType">The enum type.</param>
+            <param name="name">The member name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Check(System.Boolean,System.String)">
+            <summary>Any other check: when <paramref name="ok" /> is false, <paramref name="what" /> is recorded as missing.</summary>
+            <param name="ok">The result of the check.</param>
+            <param name="what">What was checked, for the log.</param>
+        </member>
+        <member name="M:Vinculum.Kit.GameProbe.Add(System.String)">
+            <summary>Records a missing member.</summary>
+            <param name="what">What is missing, for the log.</param>
+        </member>
+        <member name="T:Vinculum.Kit.KitSettings">
+            <summary>
+            Declares a mod's settings on the game's "Mod settings" screen (<see cref="T:Vinculum.UI.Settings" />) with labels from the
+            mod's text files (the kit, since version 1.1.0). For a key "council.seventhSeat" the label is the text
+            "&lt;prefix&gt;Setting.council.seventhSeat" and the description "&lt;prefix&gt;Setting.council.seventhSeat.Desc";
+            a section "Council" uses "&lt;prefix&gt;Section.Council". A missing label text shows the key; a missing
+            description shows none.
+            </summary>
+            <remarks>
+            Declare in Start (or the script's start code). The settings are the mod's ini keys, so a feature's
+            <see cref="P:Vinculum.Kit.ModFeature.Switch" /> and a <see cref="M:Vinculum.Kit.KitSettings.Toggle(System.String,System.Boolean,System.Action{System.Boolean},System.Nullable{Vinculum.Library.SettingApplies})" /> with the same key are one setting.
+            </remarks>
+            <example>
+            <code>
+            var texts = new ModTexts(Mod, "MyMod.");
+            var settings = new KitSettings(Mod, texts);
+            settings.Section("General");
+            ModSetting&lt;bool&gt; on = settings.Toggle("general.enabled", true);
+            settings.Section("Research");
+            ModSetting&lt;int&gt; share = settings.Int("research.share", 25, 10, 100);
+            settings.FeatureSwitches(features, "Features");   // one check box per feature with a Switch
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.#ctor(Vinculum.ModContext,Vinculum.Kit.ModTexts,System.String,System.String)">
+            <summary>Settings of <paramref name="mod" />, with labels from <paramref name="texts" /> (null: the keys are the labels).</summary>
+            <param name="mod">The mod.</param>
+            <param name="texts">The mod's texts with their prefix, or null.</param>
+            <param name="labelPrefix">Put before the setting key in a text key (default "Setting.").</param>
+            <param name="sectionPrefix">Put before the section name in a text key (default "Section.").</param>
+        </member>
+        <member name="P:Vinculum.Kit.KitSettings.Settings">
+            <summary>The underlying declarations (<see cref="M:Vinculum.UI.Settings.For(Vinculum.ModContext)" />), for anything this class does not cover.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.KitSettings.LabelPrefix">
+            <summary>Put before a setting key in its text key.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.KitSettings.SectionPrefix">
+            <summary>Put before a section name in its text key.</summary>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Label(System.String)">
+            <summary>The label for <paramref name="key" />: its text key when the text exists (shown in the player's language), else the key.</summary>
+            <param name="key">The setting key.</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Description(System.String)">
+            <summary>The description for <paramref name="key" />: its text key when the text exists, else null.</summary>
+            <param name="key">The setting key.</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Section(System.String)">
+            <summary>Puts the next settings under a section (its text key "&lt;prefix&gt;Section.&lt;name&gt;" when the text exists, else the name).</summary>
+            <param name="name">The section name; null or "" for none.</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Toggle(System.String,System.Boolean,System.Action{System.Boolean},System.Nullable{Vinculum.Library.SettingApplies})">
+            <summary>A true/false setting.</summary>
+            <param name="key">The ini key.</param>
+            <param name="def">The default.</param>
+            <param name="onChanged">Called after the player changed it.</param>
+            <param name="applies">When a change applies (the tag on the screen); null for the default (at once).</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Int(System.String,System.Int32,System.Int32,System.Int32,System.Action{System.Int32},System.Nullable{Vinculum.Library.SettingApplies})">
+            <summary>A whole number between <paramref name="min" /> and <paramref name="max" />.</summary>
+            <param name="key">The ini key.</param>
+            <param name="def">The default.</param>
+            <param name="min">The smallest value.</param>
+            <param name="max">The largest value.</param>
+            <param name="onChanged">Called after the player changed it.</param>
+            <param name="applies">When a change applies (the tag on the screen); null for the default (at once).</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Float(System.String,System.Single,System.Single,System.Single,System.Action{System.Single},System.Nullable{Vinculum.Library.SettingApplies})">
+            <summary>A decimal number between <paramref name="min" /> and <paramref name="max" />.</summary>
+            <param name="key">The ini key.</param>
+            <param name="def">The default.</param>
+            <param name="min">The smallest value.</param>
+            <param name="max">The largest value.</param>
+            <param name="onChanged">Called after the player changed it.</param>
+            <param name="applies">When a change applies (the tag on the screen); null for the default (at once).</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Choice(System.String,System.String,System.Collections.Generic.IList{System.String},System.Action{System.String},System.Nullable{Vinculum.Library.SettingApplies})">
+            <summary>One of <paramref name="options" />.</summary>
+            <param name="key">The ini key.</param>
+            <param name="def">The default (one of the options).</param>
+            <param name="options">The options.</param>
+            <param name="onChanged">Called after the player changed it.</param>
+            <param name="applies">When a change applies (the tag on the screen); null for the default (at once).</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Text(System.String,System.String,System.Action{System.String},System.Nullable{Vinculum.Library.SettingApplies})">
+            <summary>A line of text.</summary>
+            <param name="key">The ini key.</param>
+            <param name="def">The default.</param>
+            <param name="onChanged">Called after the player changed it.</param>
+            <param name="applies">When a change applies (the tag on the screen); null for the default (at once).</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.Hotkey(System.String,System.String,System.Action{System.String},System.Nullable{Vinculum.Library.SettingApplies})">
+            <summary>A hotkey (see UI.Hotkeys).</summary>
+            <param name="hotkeyId">The hotkey id.</param>
+            <param name="defaultKey">The default key, for example "Ctrl+H".</param>
+            <param name="onChanged">Called after the player changed it.</param>
+            <param name="applies">When a change applies (the tag on the screen); null for the default (at once).</param>
+        </member>
+        <member name="M:Vinculum.Kit.KitSettings.FeatureSwitches(Vinculum.Kit.FeatureSet,System.String)">
+            <summary>
+            One check box for each started feature of <paramref name="features" /> that has a <see cref="P:Vinculum.Kit.ModFeature.Switch" />
+            (default on), with the label of its switch key. A feature that is off for another reason is still listed:
+            the player's choice applies at the next start.
+            </summary>
+            <param name="features">The started features.</param>
+            <param name="section">The section for them, or null for the current one.</param>
+            <returns>The declared settings, in feature order.</returns>
+        </member>
+        <member name="T:Vinculum.Kit.FeatureState">
+            <summary>The state of a <see cref="T:Vinculum.Kit.ModFeature" />.</summary>
+        </member>
+        <member name="F:Vinculum.Kit.FeatureState.NotStarted">
+            <summary><see cref="M:Vinculum.Kit.ModFeatures.Start(Vinculum.ModContext,System.String,System.Reflection.Assembly,System.String)" /> has not reached the feature yet.</summary>
+        </member>
+        <member name="F:Vinculum.Kit.FeatureState.On">
+            <summary>The probe passed and the install ran: the feature works when it is <see cref="P:Vinculum.Kit.ModFeature.Active" />.</summary>
+        </member>
+        <member name="F:Vinculum.Kit.FeatureState.Off">
+            <summary>Off for this session (<see cref="P:Vinculum.Kit.ModFeature.OffReason" /> says why).</summary>
+        </member>
+        <member name="T:Vinculum.Kit.FeatureNeeds">
+            <summary>When a <see cref="T:Vinculum.Kit.ModFeature" /> can be <see cref="P:Vinculum.Kit.ModFeature.Active" />.</summary>
+        </member>
+        <member name="F:Vinculum.Kit.FeatureNeeds.Nothing">
+            <summary>At any time (also in the main menu).</summary>
+        </member>
+        <member name="F:Vinculum.Kit.FeatureNeeds.Campaign">
+            <summary>From GameReady until the campaign closes (the default).</summary>
+        </member>
+        <member name="F:Vinculum.Kit.FeatureNeeds.CampaignUi">
+            <summary>
+            From the moment the campaign's UI is up (UI.CampaignUIReady) until the scene closes. When the library's UI
+            part is off: from GameReady until the campaign closes.
+            </summary>
+        </member>
+        <member name="T:Vinculum.Kit.ModFeature">
+             <summary>
+             One part of a mod (the kit, since version 1.1.0): an on/off switch in the mod's ini, a check of the game members
+             it needs (<see cref="M:Vinculum.Kit.ModFeature.Probe(Vinculum.Kit.GameProbe)" />), an install (hooks, handlers), and a safe "off" when something fails: the rest of
+             the mod keeps working. <see cref="M:Vinculum.Kit.ModFeatures.Start(Vinculum.ModContext,System.String,System.Reflection.Assembly,System.String)" /> finds every subclass in the mod's assembly (also in C#
+             scripts) and starts it.
+             </summary>
+             <remarks>
+             <para>Order: switch read, <see cref="M:Vinculum.Kit.ModFeature.Probe(Vinculum.Kit.GameProbe)" />, <see cref="M:Vinculum.Kit.ModFeature.Install" />, then the event methods on the main thread.
+             An exception in Probe or Install, a failed probe check, a hook that cannot be installed, or a hook that Vinculum
+             turned off after 20 errors turns the feature off with one WARN line (<see cref="M:Vinculum.Kit.ModFeature.Fail(System.String,System.Exception)" />). The first reason
+             counts.</para>
+             <para>A subclass needs a constructor without parameters (it may be private).</para>
+             </remarks>
+             <example>
+             <code>
+             class SeventhSeat : ModFeature
+             {
+                 public override string Id =&gt; "council.seventhSeat";
+                 public override string Switch =&gt; "council.seventhSeat";
+                 static Hook&lt;Func&lt;TIFactionState, int&gt;&gt; _h;
+            
+                 protected override bool Probe(GameProbe p) =&gt; p.Getter(typeof(TIFactionState), "maxCouncilSize") != null;
+                 protected override void Install() =&gt;
+                     InstallHook(typeof(TIFactionState), "get_maxCouncilSize", Type.EmptyTypes,
+                                 (Func&lt;TIFactionState, int&gt;)(f =&gt; Active ? Math.Max(7, _h.Original(f)) : _h.Original(f)), out _h);
+             }
+             </code>
+             </example>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Id">
+            <summary>The feature id, unique in the mod (for example "council.seventhSeat"). Used in log lines.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Order">
+            <summary>Lower numbers start first; equal numbers start in the order of their ids.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Switch">
+            <summary>
+            A true/false key in the mod's ini (default true, added with a comment when missing) that turns the feature on
+            or off. The kit reads this property (and <see cref="P:Vinculum.Kit.ModFeature.SwitchDescription" />) once, when the feature starts; the
+            value of the key is read each time <see cref="P:Vinculum.Kit.ModFeature.Active" /> is read, so a change on the settings screen applies
+            at once. Null: no switch.
+            </summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.SwitchDescription">
+            <summary>The comment for <see cref="P:Vinculum.Kit.ModFeature.Switch" /> in the ini file.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Needs">
+            <summary>When the feature can be active (default: during a campaign).</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.InSkirmish">
+            <summary>True: also active in the space-combat skirmish from the main menu (default false).</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Requires">
+            <summary>
+            The ids of other features of the same assembly that this one needs. They start first. When one of them is
+            off at start, or turns off later, this feature turns off too ("needs X, which is off"). Null: none.
+            </summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.ErrorLimit">
+            <summary>
+            How many <see cref="M:Vinculum.Kit.ModFeature.Error(System.String,System.Exception)" /> calls turn the feature off (default 0: never; the first error is always logged).
+            For code that catches its own exceptions in a hook and wants a limit.
+            </summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Mod">
+            <summary>The mod (set before <see cref="M:Vinculum.Kit.ModFeature.Probe(Vinculum.Kit.GameProbe)" /> runs).</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.State">
+            <summary>Not started, on, or off.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.OffReason">
+            <summary>Why the feature is off, or null.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Degraded">
+            <summary>True when the feature works only in part (<see cref="M:Vinculum.Kit.ModFeature.Degrade(System.String)" />, a failed <see cref="M:Vinculum.Kit.GameProbe.Optional" /> check, or a part hook that failed).</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.DegradedReasons">
+            <summary>Why the feature works only in part, in order (empty when it works fully).</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.ErrorCount">
+            <summary>How many times <see cref="M:Vinculum.Kit.ModFeature.Error(System.String,System.Exception)" /> was called.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.ModFeature.Active">
+            <summary>
+            True when the feature should act now: it is <see cref="F:Vinculum.Kit.FeatureState.On" />, the master switch and its own
+            <see cref="P:Vinculum.Kit.ModFeature.Switch" /> are on, its <see cref="P:Vinculum.Kit.ModFeature.Needs" /> are met, the skirmish rule allows it, and
+            <see cref="M:Vinculum.Kit.ModFeature.ActiveWhen" /> gives true. Any thread; cheap enough for a hook (a few field reads, no lock, no
+            allocation: the switch values are read again only after a settings change).
+            </summary>
+            <remarks>
+            A feature that goes off keeps its hooks: each hook must check Active and only call Original when it is false.
+            </remarks>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.ActiveWhen">
+            <summary>
+            An extra condition for <see cref="P:Vinculum.Kit.ModFeature.Active" />, for example the mod's own settings or a state of the mod
+            (default: true). It does not change which event methods the feature gets: <see cref="M:Vinculum.Kit.ModFeature.OnGameReady(System.Boolean)" /> and the
+            other event methods also come when it gives false, so the feature can prepare. Any thread, and often (in
+            hooks): keep it cheap. An exception turns the feature off.
+            </summary>
+            <remarks>
+            A settings change already makes the kit check <see cref="P:Vinculum.Kit.ModFeature.Active" /> again (and call
+            <see cref="M:Vinculum.Kit.ModFeature.OnActiveChanged(System.Boolean)" />). When the result changes for another reason, call <see cref="M:Vinculum.Kit.ModFeature.RefreshActive" />.
+            </remarks>
+            <example>
+            <code>
+            protected override bool ActiveWhen() =&gt; Settings.UnifyByName.Value || Settings.UnifyByFlag.Value;
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.RefreshActive">
+            <summary>
+            Asks the kit to check <see cref="P:Vinculum.Kit.ModFeature.Active" /> again on the main thread (and call <see cref="M:Vinculum.Kit.ModFeature.OnActiveChanged(System.Boolean)" />
+            when it changed). Use it when <see cref="M:Vinculum.Kit.ModFeature.ActiveWhen" /> changed for a reason other than a settings change. Any
+            thread.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Probe(Vinculum.Kit.GameProbe)">
+            <summary>
+            Checks the game members the feature needs, before anything is installed. Record checks in
+            <paramref name="p" />; return false (or let a check fail) to turn the feature off. The default passes.
+            </summary>
+            <param name="p">The probe that collects the missing members.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Install">
+            <summary>Installs hooks and event handlers (in <see cref="M:Vinculum.Kit.ModFeatures.Start(Vinculum.ModContext,System.String,System.Reflection.Assembly,System.String)" />, with the mod as owner).</summary>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.OnGameReady(System.Boolean)">
+            <summary>Main thread, at each GameReady, when the feature is on and its switches are on.</summary>
+            <param name="loaded">True for a loaded save, false for a new campaign or a skirmish.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.OnCampaignUi">
+            <summary>
+            Main thread, when the campaign's UI is up (UI.CampaignUIReady: also in a skirmish, before
+            <see cref="M:Vinculum.Kit.ModFeature.OnGameReady(System.Boolean)" />), when the feature is on and its switches are on. When the library's UI part is
+            off, it comes at GameReady instead (also before OnGameReady).
+            </summary>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.OnLeaving">
+            <summary>
+            Main thread, when the scene closes (UI.SceneLeaving: exit to the menu, a load, a new game from the menu, the
+            end of a skirmish), when the feature is on, and also when it turned off after its <see cref="M:Vinculum.Kit.ModFeature.Install" /> ran
+            (so it can put back what it changed). Drop references to UI objects. When the library's UI part is off, it
+            comes at CampaignUnloaded instead, which can come twice in a row: make it safe to repeat.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.OnProjectCompleted(PavonisInteractive.TerraInvicta.TIFactionState,TIProjectTemplate)">
+            <summary>
+            Main thread, when a faction completed a research project (Events.ProjectCompleted), in a campaign, when the
+            feature is on and its switches are on. It comes after the handlers of <see cref="E:Vinculum.Kit.FeatureSet.BeforeProjectCompleted" />.
+            </summary>
+            <param name="faction">The faction.</param>
+            <param name="project">The completed project.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.OnActiveChanged(System.Boolean)">
+            <summary>Main thread, when <see cref="P:Vinculum.Kit.ModFeature.Active" /> changed (a switch, the campaign, or a <see cref="M:Vinculum.Kit.ModFeature.Fail(System.String,System.Exception)" />).</summary>
+            <param name="active">The new value.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Fail(System.String,System.Exception)">
+            <summary>
+            Turns the feature off for this session, with one WARN line ("id off: why"). Only the first call counts. If the
+            feature was active, <see cref="M:Vinculum.Kit.ModFeature.OnActiveChanged(System.Boolean)" />(false) follows on the main thread. Any thread.
+            </summary>
+            <param name="why">The reason, for the log.</param>
+            <param name="error">The exception, if there is one (only its type and message are logged).</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.InstallHook``1(System.Type,System.String,System.Type[],``0,Vinculum.Hooks.Hook{``0}@)">
+            <summary>
+            Finds a game method and hooks it, with the mod as the owner (Hook.Find + Hook.Install). When it cannot be
+            hooked, the feature turns off with the reason, and the result is false. The hook is watched: when Vinculum
+            turns it off after 20 errors, the feature turns off at the next GameReady.
+            </summary>
+            <typeparam name="T">The delegate type of the replacement (see Hook.Install).</typeparam>
+            <param name="type">The type that declares the method (or a type derived from it).</param>
+            <param name="method">The method name (a getter is "get_Name").</param>
+            <param name="args">The exact parameter types; null or empty for the only method of that name, or the overload without parameters.</param>
+            <param name="replacement">The replacement.</param>
+            <param name="hook">Receives the hook before the patch goes live (null when it failed).</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.InstallPartHook``1(System.String,System.Type,System.String,System.Type[],``0,Vinculum.Hooks.Hook{``0}@)">
+            <summary>
+            Like <see cref="M:Vinculum.Kit.ModFeature.InstallHook``1(System.Type,System.String,System.Type[],``0,Vinculum.Hooks.Hook{``0}@)" />, for a hook that only one part of the feature needs: when it cannot be
+            hooked, only that part turns off (one WARN line, <see cref="P:Vinculum.Kit.ModFeature.Degraded" />), and the feature stays on. Later,
+            when Vinculum turns the hook off after 20 errors, the part turns off too. Check <see cref="M:Vinculum.Kit.ModFeature.PartWorks(System.String)" /> in
+            the code of that part.
+            </summary>
+            <typeparam name="T">The delegate type of the replacement (see Hook.Install).</typeparam>
+            <param name="part">The part name, for the log and <see cref="M:Vinculum.Kit.ModFeature.PartWorks(System.String)" />.</param>
+            <param name="type">The type that declares the method (or a type derived from it).</param>
+            <param name="method">The method name (a getter is "get_Name").</param>
+            <param name="args">The exact parameter types; null or empty for the only method of that name, or the overload without parameters.</param>
+            <param name="replacement">The replacement.</param>
+            <param name="hook">Receives the hook before the patch goes live (null when it failed).</param>
+            <example>
+            <code>
+            if (!InstallPartHook("tooltip", typeof(TIFactionState), "GetTooltip", null, (Func&lt;TIFactionState, string&gt;)Tip, out _tip))
+                Note("tooltip", "the tooltip part is off; the rest works");
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Guard(System.Action)">
+            <summary>Runs <paramref name="work" />; an exception turns the feature off (<see cref="M:Vinculum.Kit.ModFeature.Fail(System.String,System.Exception)" />) and gives false.</summary>
+            <param name="work">The work.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Guard``1(System.Func{``0},``0)">
+            <summary>Runs <paramref name="work" />; an exception turns the feature off and gives <paramref name="fallback" />.</summary>
+            <typeparam name="T">The result type.</typeparam>
+            <param name="work">The work.</param>
+            <param name="fallback">The result after an exception.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Degrade(System.String)">
+            <summary>
+            Marks the feature as working only in part: it stays on, and one WARN line per reason says what is missing
+            ("id works only in part: why"). Any thread.
+            </summary>
+            <param name="why">What does not work, for the log.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Degrade(System.String,System.String)">
+            <summary>
+            <see cref="M:Vinculum.Kit.ModFeature.Degrade(System.String)" /> once per <paramref name="key" />: a second call with the same key writes nothing,
+            also when its text is different (for example a text with an exception message). A text that is already
+            listed is not written again either. Any thread.
+            </summary>
+            <param name="key">What part does not work (null: the text is the key).</param>
+            <param name="why">What does not work, for the log.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.PartWorks(System.String)">
+            <summary>False when the part <paramref name="part" /> turned off (<see cref="M:Vinculum.Kit.ModFeature.InstallPartHook``1(System.String,System.Type,System.String,System.Type[],``0,Vinculum.Hooks.Hook{``0}@)" />, or <see cref="M:Vinculum.Kit.ModFeature.Degrade(System.String,System.String)" /> with the key "part|" + part).</summary>
+            <param name="part">The part name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Error(System.String,System.Exception)">
+            <summary>
+            Counts an error that the feature's own code caught (for example in a hook). The first one writes a WARN line
+            with the exception; when <see cref="P:Vinculum.Kit.ModFeature.ErrorLimit" /> is more than 0 and is reached, the feature turns off. Any thread.
+            </summary>
+            <param name="what">Where it happened, for the log.</param>
+            <param name="error">The exception, if there is one.</param>
+            <returns>True while the feature is still on.</returns>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.Note(System.String,System.String)">
+            <summary>One INFO line per <paramref name="key" /> for this feature ("id: text"). Any thread; also from the mod's other classes.</summary>
+            <param name="key">What the line is about (the same key writes only once).</param>
+            <param name="text">The line.</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeature.ToString">
+            <summary>"id (on)", "id (on, degraded)", "id (off: reason)".</summary>
+        </member>
+        <member name="T:Vinculum.Kit.ModFeatures">
+            <summary>
+            Starts the <see cref="T:Vinculum.Kit.ModFeature" /> classes of a mod (the kit, since version 1.1.0) and follows the game for them.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeatures.Start(Vinculum.ModContext,System.String,System.Reflection.Assembly,System.String)">
+            <summary>
+            Finds every non-abstract <see cref="T:Vinculum.Kit.ModFeature" /> class in <paramref name="assembly" /> (default: the assembly
+            that calls this; for a C# script, the script), makes one object of each, orders them (<see cref="P:Vinculum.Kit.ModFeature.Order" />,
+            then id), and starts each one: switch, <c>Probe</c>, <c>Install</c>. One INFO line per feature that is on, one
+            WARN line per feature that is off. Then it follows GameReady, the campaign UI, scene leaving, CampaignUnloaded
+            and changes of the mod's settings. Call it once, in the mod's Start (or the script's start code).
+            </summary>
+            <param name="mod">The mod.</param>
+            <param name="masterSwitch">An optional true/false key in the mod's ini that turns every feature off (for example "general.enabled").</param>
+            <param name="assembly">The assembly with the features; null for the calling assembly.</param>
+            <param name="testSwitch">
+            An optional text key in the mod's ini for tests (for example "test.offFeatures"): feature ids, separated by
+            commas, that turn off at start, before their probe ("the test switch test.offFeatures"). Read once, at start.
+            The kit never adds the key to the ini: a tester writes it by hand (or the mod declares it as a setting).
+            </param>
+            <returns>
+            The started features. A second call for the same mod and assembly returns the first result (a mod with a DLL
+            and C# scripts can call it once in each).
+            </returns>
+            <example>
+            <code>
+            FeatureSet features = ModFeatures.Start(Mod, masterSwitch: "general.enabled");
+            Mod.Log.Info(features.ToString());   // "3 of 4 features on (off: council.seventhSeat)"
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.ModFeatures.Describe(System.Exception)">
+            <summary>"Type: message" for a log line; the exception inside a TargetInvocationException or a type initializer.</summary>
+            <param name="error">The exception.</param>
+            <example>
+            <code>
+            catch (Exception e) { Mod.Log.Warn("the cache failed: " + ModFeatures.Describe(e)); }
+            </code>
+            </example>
+        </member>
+        <member name="T:Vinculum.Kit.FeatureSet">
+            <summary>The started features of one mod (<see cref="M:Vinculum.Kit.ModFeatures.Start(Vinculum.ModContext,System.String,System.Reflection.Assembly,System.String)" />).</summary>
+        </member>
+        <member name="E:Vinculum.Kit.FeatureSet.BeforeGameReady">
+            <summary>
+            Main thread, at GameReady, before any feature's OnGameReady (and before <see cref="P:Vinculum.Kit.ModFeature.Active" /> can
+            be true for a campaign feature). Put mod code here that the features need at the campaign start, for
+            example a scan of the factions. The argument is true for a loaded save. An exception in a handler is logged
+            (one WARN line) and the other handlers still run. Also in a skirmish (check Game.IsSkirmish).
+            </summary>
+        </member>
+        <member name="E:Vinculum.Kit.FeatureSet.BeforeProjectCompleted">
+            <summary>
+            Main thread, when a faction completed a research project, in a campaign, before any feature's
+            OnProjectCompleted. An exception in a handler is logged (one WARN line) and the other handlers still run.
+            </summary>
+        </member>
+        <member name="M:Vinculum.Kit.FeatureSet.RequestRefresh">
+            <summary>
+            Asks for a check of every feature's <see cref="P:Vinculum.Kit.ModFeature.Active" /> on the main thread (OnActiveChanged
+            follows where it changed). Any thread. Before the start ended, it does nothing.
+            </summary>
+        </member>
+        <member name="P:Vinculum.Kit.FeatureSet.All">
+            <summary>Every feature, in start order.</summary>
+        </member>
+        <member name="M:Vinculum.Kit.FeatureSet.Get(System.String)">
+            <summary>The feature with this id, or null.</summary>
+            <param name="id">The feature id.</param>
+        </member>
+        <member name="P:Vinculum.Kit.FeatureSet.OnCount">
+            <summary>How many features are on (<see cref="F:Vinculum.Kit.FeatureState.On" />).</summary>
+        </member>
+        <member name="M:Vinculum.Kit.FeatureSet.ToString">
+            <summary>"3 of 4 features on (off: id, id) (degraded: id)".</summary>
+        </member>
+        <member name="T:Vinculum.Kit.ModTexts">
+            <summary>
+            The texts of one mod with one key prefix (the kit, since version 1.1.0): <c>T("Window.Title")</c> reads
+            "MyMod.Window.Title" in the player's language. A missing key gives the key itself and one WARN line per key.
+            </summary>
+            <example>
+            <code>
+            var texts = new ModTexts(Mod, "MyMod.");
+            string title = texts.T("Window.Title");            // "MyMod.Window.Title" in the player's language
+            string line = texts.T("Report.Line", 3, "Mars");   // with {0} and {1} in the text
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.ModTexts.#ctor(Vinculum.ModContext,System.String)">
+            <summary>Texts of <paramref name="mod" /> whose keys start with <paramref name="prefix" />.</summary>
+            <param name="mod">The mod (its own text files are the fallback language).</param>
+            <param name="prefix">Put before every key, for example "MyMod." (null: no prefix).</param>
+        </member>
+        <member name="P:Vinculum.Kit.ModTexts.Prefix">
+            <summary>The key prefix.</summary>
+        </member>
+        <member name="M:Vinculum.Kit.ModTexts.T(System.String,System.Object[])">
+            <summary>
+            The text of <see cref="P:Vinculum.Kit.ModTexts.Prefix" /> + <paramref name="key" />, with <paramref name="args" /> for {0}, {1} ... When
+            the text is missing in every language: the full key, and one WARN line for that key. When the library's UI
+            part is off: the full key, without that WARN line. Any thread.
+            </summary>
+            <param name="key">The key after the prefix.</param>
+            <param name="args">Values for {0}, {1} ...</param>
+        </member>
+        <member name="M:Vinculum.Kit.ModTexts.Has(System.String)">
+            <summary>True when <see cref="P:Vinculum.Kit.ModTexts.Prefix" /> + <paramref name="key" /> has a text.</summary>
+            <param name="key">The key after the prefix.</param>
+        </member>
+        <member name="T:Vinculum.Kit.Reflect">
+            <summary>
+            Finds private and public game members, and makes fast getters and setters for them (since version 1.1.0, the
+            kit). Look a member up once (for example in <c>Probe</c> or <c>Install</c>) and keep the result in a static field.
+            </summary>
+            <remarks>
+            Every Find method searches public and non-public, static and instance members, on the type and its base types, and
+            returns null when nothing matches. The accessors are compiled methods: reading or writing through them allocates
+            nothing (they are safe in hooks and per-frame code).
+            </remarks>
+            <example>
+            <code>
+            static readonly FieldAccess&lt;TIFactionState, float&gt; Hate = Reflect.Field&lt;TIFactionState, float&gt;("someHateField");
+            float h = Hate.Get(faction);
+            Hate.Set(faction, 0f);
+            </code>
+            </example>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.FindType(System.String)">
+            <summary>A type by its full name in any loaded assembly (cached, also "not found").</summary>
+            <param name="fullName">"Namespace.Type" (a nested type: "Namespace.Outer+Inner").</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.FindMethod(System.Type,System.String,System.Type[])">
+            <summary>A method by name; with <paramref name="parameters" />, the overload with exactly these parameter types.</summary>
+            <param name="type">The type.</param>
+            <param name="name">The method name.</param>
+            <param name="parameters">The exact parameter types; null: the first method with this name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.FindField(System.Type,System.String)">
+            <summary>A field by name.</summary>
+            <param name="type">The type.</param>
+            <param name="name">The field name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.FindProperty(System.Type,System.String)">
+            <summary>A property by name.</summary>
+            <param name="type">The type.</param>
+            <param name="name">The property name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.FindConstructor(System.Type,System.Type[])">
+            <summary>A constructor with exactly these parameter types.</summary>
+            <param name="type">The type.</param>
+            <param name="parameters">The parameter types (empty: the constructor without parameters).</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.Field``2(System.String)">
+            <summary>
+            A getter and setter for an instance field of a class (not of a struct). Null when the field is missing, is
+            static, or its type cannot be given as <typeparamref name="T" />.
+            </summary>
+            <typeparam name="TOwner">The class that has the field (or a class derived from it).</typeparam>
+            <typeparam name="T">The field type, or a base type of it (for a reference type).</typeparam>
+            <param name="name">The field name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.Property``2(System.String)">
+            <summary>A getter for an instance property of a class. Null when it is missing, static or has no getter.</summary>
+            <typeparam name="TOwner">The class that has the property.</typeparam>
+            <typeparam name="T">The property type, or a base type of it (for a reference type).</typeparam>
+            <param name="name">The property name.</param>
+        </member>
+        <member name="M:Vinculum.Kit.Reflect.Method``1(System.Type,System.String,System.Type[])">
+            <summary>
+            A delegate for a method: an open instance delegate (the object is the first parameter of
+            <typeparamref name="TDelegate" />) or a static one. Null when the method is missing or does not fit.
+            </summary>
+            <typeparam name="TDelegate">The delegate type, for example Func&lt;TIFactionState, int, bool&gt;.</typeparam>
+            <param name="type">The type that has the method.</param>
+            <param name="name">The method name.</param>
+            <param name="parameters">The exact parameter types of the method (without the object).</param>
+        </member>
+        <member name="T:Vinculum.Kit.FieldAccess`2">
+            <summary>A compiled getter and setter for one field (<see cref="M:Vinculum.Kit.Reflect.Field``2(System.String)" />).</summary>
+            <typeparam name="TOwner">The class that has the field.</typeparam>
+            <typeparam name="T">The field type (as asked).</typeparam>
+        </member>
+        <member name="P:Vinculum.Kit.FieldAccess`2.Field">
+            <summary>The field.</summary>
+        </member>
+        <member name="P:Vinculum.Kit.FieldAccess`2.CanSet">
+            <summary>False for a readonly field: <see cref="M:Vinculum.Kit.FieldAccess`2.Set(`0,`1)" /> then throws.</summary>
+        </member>
+        <member name="M:Vinculum.Kit.FieldAccess`2.Get(`0)">
+            <summary>Reads the field of <paramref name="owner" />.</summary>
+            <param name="owner">The object.</param>
+        </member>
+        <member name="M:Vinculum.Kit.FieldAccess`2.Set(`0,`1)">
+            <summary>Writes the field of <paramref name="owner" />.</summary>
+            <param name="owner">The object.</param>
+            <param name="value">The new value.</param>
+            <exception cref="T:System.InvalidOperationException">The field is readonly.</exception>
+        </member>
         <member name="T:Vinculum.ActionResult">
             <summary>
             The result of a library call that changes something (an action) or asks whether it could (a Can* call).
@@ -1711,7 +2439,7 @@
             <summary>The new value as the ini holds it ("true", "7", "0.5", "Hard", "Ctrl+H").</summary>
         </member>
         <member name="P:Vinculum.Library.SettingChangedArgs.Setting">
-            <summary>The setting.</summary>
+            <summary>The setting that changed.</summary>
         </member>
         <member name="T:Vinculum.Library.ModSettings">
             <summary>A mod's settings (<see cref="M:Vinculum.UI.Settings.For(Vinculum.ModContext)" />). Each declaration adds one row to the settings screen.</summary>
@@ -2954,8 +3682,9 @@
         <member name="M:Vinculum.Actions.Nations.AddCohesion(PavonisInteractive.TerraInvicta.TINationState,System.Single)">
             <summary>
             Changes a nation's cohesion by <paramref name="change" /> through the game's own method, with an "event effect"
-            reason in the game's history. The game keeps cohesion from 0 to 10. A change below 0 also lowers democracy and adds unrest (the game's rule, 3351-3375). <see cref="P:Vinculum.ActionResult.Value" /> is
-            the change of cohesion that really happened.
+            reason in the game's history. The game keeps cohesion from 0 to 10. A change below 0 also lowers democracy
+            and adds unrest (the game's rule, 3351-3375). <see cref="P:Vinculum.ActionResult.Value" /> is the change of cohesion
+            that really happened.
             </summary>
             <param name="nation">The nation.</param>
             <param name="change">The change; negative lowers it.</param>
@@ -3125,8 +3854,9 @@
         <member name="M:Vinculum.Actions.Nations.AddInequality(PavonisInteractive.TerraInvicta.TINationState,System.Single)">
             <summary>
             Changes a nation's inequality by <paramref name="change" /> through the game's own method, with an "event effect"
-            reason in the game's history. The game keeps inequality from 1 to 9. A change past 9 also lowers cohesion and adds unrest (the game's rule, 3059-3067). <see cref="P:Vinculum.ActionResult.Value" /> is
-            the change of inequality that really happened.
+            reason in the game's history. The game keeps inequality from 1 to 9. A change past 9 also lowers cohesion
+            and adds unrest (the game's rule, 3059-3067). <see cref="P:Vinculum.ActionResult.Value" /> is the change of inequality
+            that really happened.
             </summary>
             <param name="nation">The nation.</param>
             <param name="change">The change; negative lowers it.</param>
@@ -4584,8 +5314,8 @@
         </member>
         <member name="E:Vinculum.GameEvents.CouncilorTraitLost">
             <summary>
-            A councilor really lost a trait (the game removed it), after the game removed it: from an effect, a trait
-            change, or the debug console.
+            A councilor really lost a trait, after the game removed it: from an effect, a trait change, or the debug
+            console.
             </summary>
             <remarks>
             Main thread, in a campaign only. Not raised when the councilor did not have the trait, or while the game builds
@@ -6249,8 +6979,42 @@
             check <see cref="P:Vinculum.Api.IsDebugBuild" /> first.
             </remarks>
         </member>
+        <member name="P:Vinculum.ModLog.VerboseOn">
+            <summary>
+            When true, <see cref="M:Vinculum.ModLog.Verbose(System.String)" /> writes its lines (default false; since version 1.1.0). Set it from a dev or
+            test setting of your mod, for example <c>Mod.Log.VerboseOn = Mod.Config.Get("dev.verbose", false)</c>.
+            Unlike <see cref="M:Vinculum.ModLog.Debug(System.String)" />, it works in the players' Release build too. Any thread.
+            </summary>
+        </member>
+        <member name="M:Vinculum.ModLog.Verbose(System.String)">
+            <summary>
+            An information line "[verbose] text", written only when <see cref="P:Vinculum.ModLog.VerboseOn" /> is true (since
+            version 1.1.0). For details that help you or a tester; leave the calls in the shipped mod. Any thread.
+            </summary>
+            <param name="text">The line.</param>
+            <example>
+            <code>
+            Mod.Log.Verbose($"hook {name} installed");
+            </code>
+            </example>
+        </member>
         <member name="M:Vinculum.ModLog.Error(System.String)">
             <summary>An error line. Also counted in the in-game status, so the player sees that something is wrong.</summary>
+        </member>
+        <member name="M:Vinculum.ModLog.WarnOnce(System.String,System.String)">
+            <summary>
+            A warning line (log only), once per <paramref name="key" /> for this session (since version 1.1.0). Use it for
+            something that can repeat every frame or every call. Any thread.
+            </summary>
+            <param name="key">What the line is about: the same key writes only once.</param>
+            <param name="text">The line.</param>
+            <returns>True when the line was written now.</returns>
+        </member>
+        <member name="M:Vinculum.ModLog.InfoOnce(System.String,System.String)">
+            <summary>An information line, once per <paramref name="key" /> for this session (since version 1.1.0). Any thread.</summary>
+            <param name="key">What the line is about: the same key writes only once.</param>
+            <param name="text">The line.</param>
+            <returns>True when the line was written now.</returns>
         </member>
         <member name="T:Vinculum.IVinculumMod">
             <summary>
@@ -6412,7 +7176,7 @@
         </member>
         <member name="T:Vinculum.Status">
             <summary>
-            The problems of this session, as the player sees them: the main-menu line ("Vinculum Core 1.0.1 · N code mods ·
+            The problems of this session, as the player sees them: the main-menu line ("Vinculum Core 1.1.1 · N code mods ·
             2 problems", with a second line that points to Mods/VinculumData/logs) and the summary line in Unity's
             Player.log. Vinculum's own errors and warnings and every <see cref="M:Vinculum.ModLog.Error(System.String)" /> are added automatically;
             the full text is always in vinculum.log.

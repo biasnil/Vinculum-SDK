@@ -1,0 +1,19 @@
+{
+	"title": "Template Script Mod",
+	"author": "Your name",
+	"description": "What the mod does. Needs Vinculum Core 1.1.1 or later and Vinculum Script.",
+	"mod url": "",
+	"version": "1.0.0",
+	"LoadOrder": 10,
+	"VinculumId": "yourname.templatescript",
+	"VinculumRequires": ["vinculum.core>=1.1.1", "vinculum.script>=1.0.0"],
+	"TemplatesToConcatArrays": [
+
+	],
+	"TemplatesToReplaceArrays": [
+
+	],
+	"TemplatesToReplace": [
+
+	]
+}
