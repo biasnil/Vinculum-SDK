@@ -3,6 +3,70 @@
 Each version of Vinculum Core and of this SDK. An SDK has the same version number as the Vinculum Core that it is for.
 Not every Vinculum Core version has its own SDK.
 
+## 1.1.3
+
+New: mods can work together without a hard requirement. This SDK covers 1.1.2 and 1.1.3.
+
+**Vinculum Core**
+
+- New: `.ifExists` in template files (`.json` and `.vjson`): a tech or project of another mod if it exists, else the normal
+  one. For example `"requiredTechName": "Biotechnology"` and `"requiredTechName.ifExists": "TM_BetterClinics"`. Without
+  Vinculum Core, the normal line counts.
+- New: `ifMod` in template files, for other fields: other values while another mod is on.
+- New: `Api.IsEnabled(mod)` tells if a mod is on, also a mod with data files only. For example
+  `Api.IsEnabled("someone.techmod") ? NewCost(org) : NormalCost(org)`.
+- New: `VinculumAfter` in `ModInfo.json`: your mod starts after another code mod when that mod is there. It is never a
+  reason to refuse your mod.
+- New: a WARN line in the log when a template field that needs a global tech has the name of an Engineering project, or
+  the other way round, or a name that does not exist. The game itself mostly says nothing about it.
+- Changed: `vinculum.log` is short for players. It has the versions, the mods that started, the campaign, warnings and errors.
+  `mod.Log.Info` lines are kept back. **To see your lines, set `log.details = true` in `Mods\VinculumData\config\vinculum.core.ini`** and
+  restart the game.
+- Changed: an error now says what failed, where, what happens now, and which steps came before it. The same error is not
+  written again and again.
+- New: a warning where something could get lost without a word, for example a settings file that cannot be read.
+- Mods built for 1.0.0 or newer work without a rebuild. No member changed or went away.
+
+**The SDK**
+
+- `TemplateMod/` and `TemplateScript/` now ask for Core 1.1.3. A mod that uses nothing new can ask for an older version.
+- New in the guide and in `docs/modding.md`: ".ifExists", "ifMod", "Global tech or Engineering project".
+
+## 1.1.2
+
+Fix: with BepInEx 5, some hooked game methods ran the wrong code. Fix: an old copy of a game DLL could stop script mods.
+New: a clear reason when the player's game is another version or has a changed game file. There is no SDK 1.1.2: the SDK 1.1.3 covers
+this version. Your mod can still ask for version 1.1.1.
+
+**Vinculum Core**
+
+- Fix: the Harmony of BepInEx 5 (HarmonyX 2.9) loses some jumps when it copies a method, for example the jump from a
+  `foreach` at the end of an `if` over the `else`. `Original` runs such a copy, so it ran both parts. Players saw a
+  `NullReferenceException` in a new campaign, or wrong effects of events. Vinculum now keeps these jumps. Your mod needs
+  no change. The Harmony of Unity Mod Manager does not have this problem.
+- Fix: with BepInEx 5, a hook on a constructor broke the game, because that Harmony makes no copy of a constructor and gives
+  no error. Vinculum now makes the copy itself.
+- Fix: with Unity Mod Manager or BepInEx, a hook on a method that asks for its own name (`MethodBase.GetCurrentMethod()`)
+  lost its result. The game's notifications work this way (`TINotificationQueueState.Log...`), so a hooked one did not
+  show. `Original` now gives the game's own name.
+- Fix: on the first start after BepInEx was installed, no Vinculum mod started (`Could not load file or assembly
+  'Vinculum.API'`). The second start worked.
+- When a code mod does not start on a game version that Vinculum Core is not made for, the reason is now
+  `wrong game version: your game is <version>, but this Vinculum Core is made for <version>.` and what the player can
+  do. The main menu, the mod list and `CodeModInfo.Reason` show it. It replaces the reason for scripts that do not
+  compile, for classes that cannot load, and for an `EarlyStart` or `Start` that fails on a missing game member.
+- Fix: a renamed copy of a game DLL in the game's `Managed` folder (for example `Assembly-CSharp_old.dll`) took the
+  place of the real one when scripts compile. The result was compile errors for members that the running game has.
+  Such copies are now ignored, with one WARN line.
+- When the game version is right but `Assembly-CSharp.dll` is not the public one, the reason is `wrong game files: ...`
+  and tells the player to verify the game files in Steam. `vinculum.log` has a new line `Game code:` with the size
+  and the date of that file.
+- `vinculum.log` still has every compile error and exception below that line.
+- `vinculum.log` is shorter at the start. The kit writes one line for all features of a mod ("Kit: 84 of 84 features on")
+  and no longer "id on" for each. One line has the hook counts of all mods, and one line has the guards. The lines "Event
+  ...: hook installed" are gone. A part that is off, or works only in part, still has its own line.
+- On the right game version, nothing changes.
+
 ## 1.1.1
 
 Fix: a Workshop update no longer closes the game. This SDK covers 1.1.0 and 1.1.1.
@@ -12,7 +76,7 @@ Fix: a Workshop update no longer closes the game. This SDK covers 1.1.0 and 1.1.
 There is no SDK 1.1.0. Core 1.1.0 and Core 1.1.1 came out on the same day. In 1.1.0 and older, a Workshop update of
 Vinculum Core or of a code mod could close the game at every start. 1.1.1 is the fix. An SDK for 1.1.0 would tell you to
 build for a version that your players must not stay on. The API is the same in both versions, so you miss nothing:
-everything new in 1.1.0 is in this SDK. In your mod, ask for Vinculum Core 1.1.1 or newer.
+everything new in 1.1.0 is in this SDK. In your mod, ask for Core 1.1.1 or newer.
 
 **Vinculum Core**
 
@@ -33,9 +97,10 @@ everything new in 1.1.0 is in this SDK. In your mod, ask for Vinculum Core 1.1.1
 - New: `TemplateScript/`, a script mod that works, with nothing to build.
 - New in the guide: "C# Script" (concept and reference), "The kit" (reference), and the recipes "11. A script mod (nothing
   to build)" and "12. A mod with parts that turn off alone".
+- For a DLL mod that moves to scripts: the steps, names that clash (error `CS0104`), and `#if` in scripts.
 - New in `docs/modding.md`: section 12 (C# Script) and section 13 (the kit).
 - The reference has the namespace `Vinculum.Kit` and the new `ModLog` members.
-- `TemplateMod/` and the examples now ask for Vinculum Core 1.1.1.
+- `TemplateMod/` and the examples now ask for Core 1.1.1.
 - Correction: the guide said that a Vinculum hook and a Harmony patch on the same method do not combine. They do, since
   1.0.1.
 - Known limit: a mod with scripts and no `VinculumEntry` that also has YAML files needs `"VinculumEntry": ""` in its
@@ -78,7 +143,7 @@ There is no SDK 1.1.0: the SDK 1.1.1 covers this version. The part 1.1.1 says wh
 - The compiler: Roslyn 5.13 (MIT, (c) .NET Foundation), in the mod's `Compiler` folder. It runs in its own AppDomain,
   so Roslyn never loads into the game; its memory goes back about 2 seconds after the last compile.
 - Scripts compile against the player's own game, so one mod works for each game version.
-- A cache in `Mods\VinculumData\cache\scripts`: a mod compiles once per change (about one second), later starts load
+- A cache in `Mods\VinculumData\cache\scripts`: a mod compiles once per change (about one to three seconds), later starts load
   the saved build. A new game, Core, compiler or referenced mod builds again.
 - Compile errors with file, line and column in vinculum.log, and a red problem in the main-menu line.
 - The newest C#: 24 newer features work on the game's runtime (records, `required` members, index and range on

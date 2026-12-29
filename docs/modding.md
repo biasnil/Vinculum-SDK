@@ -1,4 +1,4 @@
-# Making a code mod for Vinculum Core 1.1.1
+# Making a code mod for Vinculum Core 1.1.3
 
 This guide is for modders. It covers how a code mod is laid out, built, started and shipped, and the API.
 The exact members and their docs are in `Vinculum.API.xml` and `Vinculum.Hooks.xml` (Vinculum SDK);
@@ -77,13 +77,13 @@ a template file and refuses anything else.
 {
 	"title": "My Mod",
 	"author": "You",
-	"description": "What it does. Needs Vinculum Core 1.1.1 or later.",
+	"description": "What it does. Needs Vinculum Core 1.1.3 or later.",
 	"mod url": "",
 	"LoadOrder": 10,
 	"VinculumId": "you.mymod",
 	"VinculumEntry": "MyMod.Main",
-	"VinculumMinVersion": "1.1.1",
-	"VinculumRequires": ["vinculum.core>=1.1.1", "someone.basemod>=1.2.0"],
+	"VinculumMinVersion": "1.1.3",
+	"VinculumRequires": ["vinculum.core>=1.1.3", "someone.basemod>=1.2.0"],
 	"TemplatesToConcatArrays": [],
 	"TemplatesToReplaceArrays": [],
 	"TemplatesToReplace": []
@@ -96,7 +96,8 @@ a template file and refuses anything else.
 | `VinculumEntry` | Full name of the class that implements `Vinculum.IVinculumMod` (public, constructor without arguments). A mod with scripts only does not need it (section 12). |
 | `VinculumMinVersion` | Oldest Vinculum Core your mod works with ("1.0.0" or ">=1.0.0"). On an older Core the mod is not started and the player sees why. Set it to the Core version you built against. |
 | `VinculumRequires` | Optional: code mods that must be enabled, as a JSON array or a comma-separated string. Each entry is `id` or `id>=version`. `id>=version` also needs that version or newer: the other mod's ModInfo `version`, or its DLL version if it has none. `vinculum.core>=x` checks Vinculum Core itself (the same as `VinculumMinVersion`), and `vinculum.script>=x` checks the Vinculum Script mod. If an entry is not met, or has another form, your mod is not started and the player sees why. Required mods start before yours. If a required mod fails its start (`EarlyStart` or `Start`), your mod is not started, or is removed. Vinculum does not stop your mod when a required mod is removed after the start; use `Api.OwnerRemoved` for that. |
-| `LoadOrder` | The game's own field. Vinculum starts code mods by `VinculumRequires`, then `LoadOrder`, then title, so the player sets one order for templates and code. |
+| `VinculumAfter` | Optional, since version 1.1.3: code mods that start before yours when they are enabled, as a JSON array or a comma-separated string. Ids only, no versions. It never stops your mod: a mod that is missing, or that does not start, is ignored. When two mods wait for each other, one of them starts first and the log has a WARN line. Use it when your `Start` looks for the other mod but can work without it. It does not change the order of the template files (that is `LoadOrder`). |
+| `LoadOrder` | The game's own field. Vinculum starts code mods by `VinculumRequires` and `VinculumAfter`, then `LoadOrder`, then title, so the player sets one order for templates and code. |
 
 ## 3. Building
 
@@ -159,6 +160,11 @@ Vinculum does not start code mods when:
   mod is missing, does not start, or is older than the `>=` version);
 - a class in the mod's DLL cannot load (`GetTypes()` fails, usually a DLL built for another game version).
 
+When a mod fails on a game version that Vinculum Core is not made for, the reason since version 1.1.2 is
+`wrong game version: ...` with both versions and what the player can do. When the version is right but the player's
+`Assembly-CSharp.dll` is not the public one (a Beta branch, or a mod that replaced it), it is `wrong game files: ...`.
+The details stay in vinculum.log.
+
 Mods enabled or disabled in the Mods menu while the game runs change at the next start; Vinculum tells the player.
 
 ## 5. ModContext: what each mod gets
@@ -167,7 +173,7 @@ Mods enabled or disabled in the Mods menu while the game runs change at the next
 |---|---|
 | `Id`, `Title`, `Folder` | From ModInfo.json; `Folder` is the mod's folder (read-only use: updates replace it). |
 | `GameVersion` | The running game's version (for example 1.0.65), or null if unknown. |
-| `Log` | `Info`, `Warn`, `Error`: lines in `Mods\VinculumData\logs\vinculum.log` with your id in front. `Error` also adds an entry to `Status`, so the player sees it as a problem in the main-menu line. `Info` and `Warn` go to the log only. The log drops repeats ("repeated N times") and stops at 5 MB, so a handler that fails every call cannot flood it. `Debug`: a test line that only a Debug build of Vinculum Core writes (see "Debug lines" below). |
+| `Log` | `Info`, `Warn`, `Error`: lines in `Mods\VinculumData\logs\vinculum.log` with your id in front. `Error` also adds an entry to `Status`, so the player sees it as a problem in the main-menu line. `Info` and `Warn` go to the log only. **The players' log is short** (since version 1.1.3): `Info` lines are kept back and shown only with an error that comes soon after them; the same warning is written one time. While you make a mod, set `log.details = true` in `Mods\VinculumData\config\vinculum.core.ini` and restart: then the log has every line. The log stops at 5 MB. `Debug`: a test line that only a Debug build of Vinculum Core writes (see "Debug lines" below). |
 | `Config` | `Mods\VinculumData\config\<VinculumId>.ini`, kept across mod updates. `Get(key, default, description)` for `bool`, `int`, `long`, `float`, `double`, `string` (and `GetEnum`): a missing key is written with its default and the description as a `# comment`. Player comments and unknown keys are kept when the file is saved. Booleans accept true/false, 1/0, yes/no, on/off. `Set(key, value)` and `Save()` write values. `Entries()` lists the keys; `Changed` tells you when `Set` (or the settings screen) changed a value. The player can change every key in the game: see "Settings in the game" below. |
 | `SaveData` | Text key/value pairs stored with the current save game in `<save file>.vinculum` next to the save (for example `Save 3.json.vinculum`; not `.json`, because the game's Load menu lists every `.json` file there as a save). Written right after the game writes the save (after the `BeforeSave` handlers, so values that they set are saved), read before the `AfterLoad` handlers run, and emptied before the `CampaignUnloaded` handlers run (a campaign is unloaded, or a new one starts). Use it for counters, flags and cooldowns that belong to one campaign. The file records the save's length and write time: when the game rotates its autosaves (Autosave → Autosave2 → Autosave3) the data moves with them, and a `.vinculum` left next to a save that was replaced while Vinculum was off is ignored (that save loads with empty `SaveData`). A skirmish saves nothing, so it writes no `SaveData` either. |
 
@@ -310,6 +316,7 @@ under your mod id, also the handlers that your mod added after its start.
 |---|---|
 | `Api.CodeMods` | Every code mod Vinculum found this session, in start order (refused mods last). Each `CodeModInfo` has `Id`, `Title`, `Version`, `Folder`, `LoadOrder`, `Requires`, `State` (`Waiting`, `Running`, `NotRunning`) and `Reason` (why it does not run). A read-only snapshot: read it again for the newest. |
 | `Api.IsRunning(id)` | True for `"vinculum.core"`, and for a code mod whose `Start` has returned and that was not removed. In your `Start`, the mods you require already run; your own mod does not yet. |
+| `Api.IsEnabled(mod)` | Since version 1.1.3. True when a mod is on, also a mod with data files only: its folder is in `Mods\Enabled`, and a code mod did not fail to start. Takes the `VinculumId`, or the `title` of a mod without one; also `"id>=1.2.0"`. |
 | `Api.OwnerRemoved` | Raised once with a mod's id after Vinculum removed it: its start failed, a mod it requires failed its start, "Use Mods" is off (after its `EarlyStart` ran), or a mod called `Api.RemoveOwner` with its id. Drop what you hold for that mod. When it comes, `Api.CodeMods` already shows the mod as `NotRunning` with a reason. It runs on the thread that removes the mod, usually Vinculum's start thread, not the main thread. The removed mod's own handlers are called too, then removed. What they register there (handlers, hooks, queued actions) is removed again at once and never runs. |
 
 Use `VinculumRequires` when your mod cannot work without another mod. Use `Api.IsRunning` for optional use of
@@ -319,6 +326,19 @@ another mod, without a requirement:
 if (Api.IsRunning("someone.basemod")) UseBaseMod();
 Api.OwnerRemoved += id => { if (id == "someone.basemod") StopUsingBaseMod(); };
 ```
+
+Your `Start` can run before the other mod's `Start`. Add `"VinculumAfter": ["someone.basemod"]` to your `ModInfo.json`, and
+the other mod starts first when it is there.
+
+**Another function while another mod is on (since version 1.1.3):**
+
+```csharp
+int cost = Api.IsEnabled("someone.techmod") ? NewCost(org) : NormalCost(org);
+```
+
+This line means: is Tech Mod on? Then use `NewCost`, else use `NormalCost`. Both functions are in your mod.
+
+For another tech or other values in template files, see `.ifExists` and `ifMod` in section 9.
 
 ### Game state
 
@@ -331,7 +351,7 @@ the game saves floats through `System.Decimal` (max about 7.9e28); clamp with `G
 
 Vinculum's problems (a mod not started, an event not available, a hook turned off) are counted in `Status`
 (`Errors`, `Warnings`, `Problems`) and shown in the main-menu line
-"Vinculum Core 1.1.1 · N code mods · M problems". `Status.Add(level, text)` adds your own short entry; use it
+"Vinculum Core 1.1.3 · N code mods · M problems". `Status.Add(level, text)` adds your own short entry; use it
 only for something the player must act on.
 
 ### Debug lines
@@ -426,6 +446,8 @@ The rules of the Harmony bridge:
   guard and `Hook.ErrorLimit` work the same. Mods built for 1.0.0 work without a rebuild. `Dispose` removes only
   Vinculum's patch; the Harmony mods' patches stay. Methods that the own engine refuses as too short can be hooked
   through Harmony. Do not depend on this: without Harmony in the game, the same hook is refused.
+- **BepInEx 5** needs Vinculum Core version 1.1.2 or newer. Before that, `Original` could run the wrong code in a game
+  method that jumps out of a `try` block (also a `foreach`).
 - **Speed:** Vinculum's part of a hooked call through the bridge allocates no memory.
 - **The switch:** `hooks.harmonyBridge = auto|on|off` in `Mods/VinculumData/config/vinculum.core.ini`, read at
   game start. `auto` (the default) uses the bridge when Doorstop starts UMM or BepInEx (`doorstop_config.ini`,
@@ -466,6 +488,80 @@ template load where a `.json` at that path would be, so it merges the same way. 
 and entries whose `"$type"` class is not loaded are dropped with an ERROR in the log; the rest still loads.
 A `.vjson` only adds and merges (`TemplatesToReplace` is ignored for it). With Use Mods off it is not loaded.
 Rule: plain data in `.json`, anything that names a code-mod class in `.vjson`.
+
+**A tech of another mod, if it exists (`.ifExists`, since version 1.1.3).** Add one line to your entry, with `.ifExists` after the name of the field:
+
+```json
+{
+  "dataName": "MyOrg",
+  "requiredTechName": "Biotechnology",
+  "requiredTechName.ifExists": "TM_BetterClinics"
+}
+```
+
+If the tech `TM_BetterClinics` is in the game, the org needs it. If not, the org needs `Biotechnology`. So your mod uses
+the tech of another mod when the player has that mod, and it works without that mod too.
+
+- It works in each field that takes one tech or one project: see the table in "Global tech or Engineering project".
+- It works in `.json` and `.vjson` files, in the entry itself (not deeper inside it).
+- **Without Vinculum Core**, the game ignores the line in a `.json` file and uses the normal value. So always write the
+  normal line too.
+- **When the name does not exist**, the line is skipped and the log says so, for example
+  `.ifExists: skipped, does not exist: TM_BeterClinics. Its mod is not on, the name is wrong, or a mod adds it later. The normal value stays.`
+  So you also see a typing mistake.
+- **The normal value stays, with a WARN line,** when the name is a project and the field needs a tech, when the tech is turned
+  off, or when it is not in each scenario that your entry is in (for example a tech of the 2003 scenario in an org for all
+  scenarios). A wrong form gives an ERROR line.
+- A tech that a mod makes with `Content.Clone` or with `clone` in YAML comes later, so it counts as missing.
+
+For other fields, such as a cost or a bonus, use `ifMod` (below).
+
+**Other values while another mod is on (`ifMod`, since version 1.1.3).** Use `ifMod` for fields that `.ifExists` cannot do, such as a cost, or for more than one field.
+The values in the block count while the other mod is on:
+
+```json
+{
+  "dataName": "MyOrg",
+  "costMoney": 600,
+  "ifMod": {
+    "someone.techmod": { "costMoney": 900, "science": 2 }
+  }
+}
+```
+
+With Tech Mod, the org costs 900 money and gives 2 science. Without Tech Mod, it costs 600 money.
+
+- It works in `.json` and `.vjson` files, in the entry itself (not deeper inside it).
+- **The key** is the other mod's `VinculumId`. For a mod without one, use its `title`. You can ask for a version:
+  `"someone.techmod>=1.2.0"`. Upper and lower case are the same.
+- **A mod is on** when its folder is in `Mods\Enabled` and, for a code mod, when it did not fail to start. This also works for
+  mods that have only data files. A code mod that the player enables while the game runs is on from the next start. `vinculum.core` is always on.
+- **Each field in the block replaces the whole field** of your entry, also a list. The game then merges your entry as
+  usual. `null` takes the field out of your entry. `dataName` cannot change.
+- **More than one block** can apply. They apply from top to bottom, so the last one wins.
+- **An entry with only `dataName` and `ifMod`** is used only while the other mod is on. Put such an entry in a `.vjson` file:
+  without Vinculum, the game would make an empty template from it.
+- **Without Vinculum Core**, the game ignores `ifMod` in a `.json` file, and your entry keeps its normal values. So
+  give it values that work with the plain game.
+- It does not work in a new template type (a file name that the game does not have). The log then has a WARN line.
+- When the mod is not on, the log says `ifMod: skipped: someone.techmod (not enabled). The normal value stays.` A wrong form gives an
+  ERROR line with the file and the entry.
+
+In code, `Api.IsEnabled("someone.techmod")` gives the same answer.
+
+**Global tech or Engineering project?** The game has two kinds of research: **global techs** (`TITechTemplate`, for example `Biotechnology`) and **Engineering
+projects** (`TIProjectTemplate`). The names of the game's projects start with `Project_`. A field takes only one kind:
+
+| The field takes | Fields |
+|---|---|
+| a global tech | `requiredTechName` (orgs), `reqTechDataName` (narrative events), `unlockingTechName` (councilor types), `targetTechTemplateName` (objectives) |
+| an Engineering project | `requiredProjectName` (hab modules, ship parts), `unlocksProjectName` (hab modules), `projectGrantedName` (orgs), `projectUnlockName` (bilateral templates), `targetProjectTemplateName` (objectives), `knowledgeProject` (missions) |
+| both | `prereqs` (techs and projects) |
+
+With the wrong kind, the game mostly says nothing: an org with a project in `requiredTechName` needs no research at
+all. Since version 1.1.3, the log has a WARN line for it, for example `TIOrgTemplate 'MyOrg': requiredTechName needs a global
+tech, but "Project_Clinics" is an Engineering project.` It also tells you about a name that does not exist, after
+the first campaign starts or loads.
 
 **Named conditions without a class.** `Content.Conditions.Register("mymod:veteran", ConditionTargetType.councilor,
 s => s is TICouncilorState c && c.XP >= 100)` gives JSON a condition by id. Use the bridge class of the target type
@@ -533,14 +629,15 @@ plus the suffix the game adds. In code, `Loc.T(key)` returns the text.
   (`%USERPROFILE%\AppData\LocalLow\Pavonis Interactive\TerraInvicta\DummyItemContentFolder<number>`, a new one
   each session; "Open Mod Folder" opens it). Copy your mod's files into it, replacing its sample `ModInfo.json`.
   Mod Name must match your `<Mod Name>.png`. Add **Vinculum Core as a Required item** on your Workshop page and
-  say "needs Vinculum Core 1.1.1 or later" in the description. A mod with C# scripts also needs **Vinculum Script** as
+  say "needs Vinculum Core 1.1.3 or later" in the description. A mod with C# scripts also needs **Vinculum Script** as
   a Required item.
 - Updates: subscribe to your own item, copy the new files into
   `<library>\steamapps\workshop\content\1176470\<your item id>` and use "Update existing Mod". A second
   "Upload New Mod" creates a second item, and subscribers stay on the old one.
 - Players get an update when the game copies it to `Mods\Enabled` in the main menu. Vinculum keeps the DLLs of code mods
   open, and before version 1.1.1 this copy closed the game. Now the old DLLs are moved out of the way, and the new files
-  work from the next start. So set `VinculumMinVersion` to 1.1.1 or newer. A player who updates from an older version
+  work from the next start. So set `VinculumMinVersion` to 1.1.3 or newer, or have
+  `vinculum.core>=1.1.3` in `VinculumRequires`. A player who updates from an older version
   starts the game once with `-novinculum`, quits in the main menu, and removes the option.
 - Every upload from the game makes the item public.
 - Do not include `Vinculum.*.dll`, logs, or config files in your upload.
@@ -643,15 +740,16 @@ script and no DLL for each game version: a text editor is enough.
 
 ```
 Mods\Enabled\MyMod\
-  ModInfo.json            "VinculumId": "you.mymod", "VinculumRequires": ["vinculum.core>=1.1.1", "vinculum.script>=1.0.0"]
+  ModInfo.json            "VinculumId": "you.mymod", "VinculumRequires": ["vinculum.core>=1.1.3", "vinculum.script>=1.0.0"]
   Vinculum\Scripts\Main.cs
   Vinculum\Scripts\Council.cs  (more files and subfolders are fine)
 ```
 
-A mod with scripts needs no `VinculumEntry`. All `.cs` files in `Vinculum\Scripts\` (also in subfolders) become
+A mod with scripts needs no `VinculumEntry`. It also needs no `VinculumMinVersion`: `vinculum.core>=1.1.3` in
+`VinculumRequires` does the same check. All `.cs` files in `Vinculum\Scripts\` (also in subfolders) become
 one assembly. The SDK's `TemplateScript` is such a mod: copy the folder to `Mods\Enabled\` and change it.
 
-> With YAML files in the same mod, add `"VinculumEntry": ""` (an empty value). Without it, Vinculum Core 1.1.1 reads the
+> With YAML files in the same mod, add `"VinculumEntry": ""` (an empty value). Without it, Vinculum Core 1.1.3 reads the
 > YAML as the YAML of a data mod: `settings`, `hotkeys`, `buttons` and `timers` do not work.
 
 **The start code:** top-level statements (code outside any class, in one file) run where `IVinculumMod.Start` runs:
@@ -670,6 +768,9 @@ Events.NewMonth += () =>
 - **No `using` lines needed** for `System`, `System.Collections.Generic`, `System.Linq`,
   `PavonisInteractive.TerraInvicta`, `Vinculum`, `Vinculum.Hooks`, `Vinculum.Kit` and `Vinculum.Library`. Add others yourself (for example
   `using UnityEngine;`).
+- **Names that clash:** see "Names that clash" below.
+- **`#if`:** A script has no build settings, so no symbol is set, not even `DEBUG`. Code in `#if MY_DEV` is left out, unless the same
+  file starts with `#define MY_DEV`. For a switch, use a setting (`Mod.Config`).
 - **Everything a DLL mod can do works:** the full API, the library, hooks, classes, records. Other files can hold
   classes only.
 - **C# versions:** scripts compile with the newest C# (14). Tested on the game's runtime:
@@ -701,6 +802,28 @@ static class StartUp
 - The start code cannot use `await` (error `VS0001`): Vinculum runs it as one call on the start thread. Use `await`
   in a method or an event handler.
 
+**Names that clash:** The namespaces that need no `using` line are open in every file, so a class of your own can have the same name as one of theirs. When a
+`using` line brings your class in, the compiler cannot choose (error `CS0104`). Examples are `Log` (the game has one), and
+`Reflect`, `FeatureState` and `FieldAccess<,>` (in `Vinculum.Kit`). Code in the same namespace as your class has no
+problem. To repair it, do one of these:
+
+- Rename your class. A generic class such as `FieldAccess<,>` needs this, because an alias cannot name an open generic
+  type.
+- Name your class for one file: `using Log = MyMod.Log;`.
+- Name your class for all files, with one line in one file: `global using FeatureState = MyMod.FeatureState;`.
+
+**Move a DLL mod to scripts:**
+
+1. Copy the `.cs` files to `Vinculum\Scripts\`. Do not copy the project file or generated files.
+2. Remove the DLL from the mod folder.
+3. In `ModInfo.json`, remove `VinculumEntry` (with YAML files in the mod, set it to `""`). Set `version`, and add
+   `vinculum.script>=1.0.0` to `VinculumRequires`.
+4. Keep `VinculumId`. The settings and the save data of your players belong to this id.
+5. Keep your entry class as a normal class, and call it from the start code: `new MyMod.Main().Start(Mod);`. For
+   `EarlyStart`, use a static method with `[EarlyStart]`.
+6. On the Workshop, add Vinculum Script as a Required item, and tell your subscribers in the change note. Steam does not
+   subscribe them to it.
+
 **DLL and scripts in one mod:** a code mod with `VinculumEntry` and a DLL can also have scripts. The scripts can use
 the DLL's classes. They start right after the entry class's `Start`, with the same `Mod`.
 
@@ -711,13 +834,15 @@ scripts of the mods in your `VinculumRequires`.
 `Vinculum\Scripts\Main.cs(12,5): error CS0103: The name 'Foo' does not exist in the current context`. The main-menu
 line shows a red problem. Compiler warnings are INFO lines.
 
-**The cache:** Vinculum Script compiles a mod once for each change (less than one second). The build goes to
+**The cache:** Vinculum Script compiles a mod once for each change (about one to three seconds). The build goes to
 `Mods\VinculumData\cache\scripts\<id>\` (characters that a file name cannot have become `_`, with a short hash
 added). The compiler runs in its own AppDomain, so it adds nothing to the game's memory. It is built again when a script, the game, Vinculum Core, Vinculum Script
 or a referenced mod changes. You can delete the folder when the game is closed.
 
 **Game updates:** your source is compiled against the player's game. When a game update renames a member that your
-script uses, the player gets a compile error with the file and line, not a crash.
+script uses, the player gets a compile error with the file and line, not a crash. All scripts of a mod compile together,
+so one missing member stops the whole mod. For a part that can turn off alone, get a member that may be missing by its
+name (`Reflect`) and check it with `GameProbe` (section 13).
 
 **Shipping:** ship the `.cs` files; never ship the cache. On the Workshop, add both **Vinculum Core** and **Vinculum
 Script** as Required items. A script is full C# code with the same rights as a DLL mod: it is not a sandbox.
@@ -749,7 +874,7 @@ class SeventhSeat : ModFeature
 
 - **`ModFeatures.Start(mod, masterSwitch, assembly)`** finds every `ModFeature` class (default: in the calling
   assembly), makes one object each, orders them (`Order`, then `Id`) and starts them: switch, `Probe`, `Install`. It
-  writes "id on" per feature and "Kit: 3 of 4 features on (off: ...)". It returns a `FeatureSet` (`All`, `Get(id)`,
+  writes "Kit: 3 of 4 features on (off: ...)" (before version 1.1.2 also "id on" per feature). It returns a `FeatureSet` (`All`, `Get(id)`,
   `OnCount`). Call it once per assembly: a mod with a DLL and scripts can call it in both.
 - **Off:** an exception in `Probe` or `Install`, a failed probe check, a hook that cannot be installed, or a hook that
   Vinculum turned off after 20 errors turns the feature off with one WARN line: "id off: reason". The first reason

@@ -90,6 +90,24 @@
             </code>
             </example>
         </member>
+        <member name="M:Vinculum.Api.IsEnabled(System.String)">
+            <summary>
+            True when a mod is on: its folder is in Mods\Enabled, and a code mod did not fail to start (since version
+            1.1.3). Unlike <see cref="M:Vinculum.Api.IsRunning(System.String)" />, it also knows data mods, and it is true before a code mod's Start.
+            </summary>
+            <param name="mod">
+            The mod's VinculumId, or its title when it has none; with a version also "id&gt;=1.2.0". Not case-sensitive.
+            </param>
+            <remarks>
+            Any thread, from your Start on. The folders are read at each template load (when a campaign starts or loads),
+            so the answer fits the templates in the game. The same test as "ifMod" in template files.
+            </remarks>
+            <example>
+            <code>
+            int cost = Api.IsEnabled("someone.techmod") ? NewCost(org) : NormalCost(org);
+            </code>
+            </example>
+        </member>
         <member name="E:Vinculum.Api.OwnerRemoved">
             <summary>
             Raised after <see cref="M:Vinculum.Api.RemoveOwner(System.String)" /> removed a code mod: its EarlyStart or Start failed, a mod it requires
@@ -1094,7 +1112,7 @@
             feature was active, <see cref="M:Vinculum.Kit.ModFeature.OnActiveChanged(System.Boolean)" />(false) follows on the main thread. Any thread.
             </summary>
             <param name="why">The reason, for the log.</param>
-            <param name="error">The exception, if there is one (only its type and message are logged).</param>
+            <param name="error">The exception, if there is one (the log shows it in full).</param>
         </member>
         <member name="M:Vinculum.Kit.ModFeature.InstallHook``1(System.Type,System.String,System.Type[],``0,Vinculum.Hooks.Hook{``0}@)">
             <summary>
@@ -5000,7 +5018,7 @@
             <param name="language">The game's language folder name: "en" (default), "deu", "fr" and so on.</param>
             <returns>How many keys were taken; 0 when the file cannot be read (logged once).</returns>
             <remarks>Any thread. Read once, when you call it. A line that starts with "//" is a comment. A line
-            without "=", or with a space in its key, is skipped with one INFO line that gives the file and the line
+            without "=", or with a space in its key, is skipped with one WARN line that gives the file and the line
             numbers.</remarks>
             <example>
             <code>
@@ -6962,10 +6980,15 @@
             <summary>A log whose lines start with [<paramref name="modName" />].</summary>
         </member>
         <member name="M:Vinculum.ModLog.Info(System.String)">
-            <summary>An information line.</summary>
+            <summary>
+            An information line. Since version 1.1.3 the players' log is short: it shows this line only together with an
+            error that comes soon after it. While you make your mod, set <c>log.details = true</c> in
+            Mods\VinculumData\config\vinculum.core.ini to see every line. For something that the player must read, use
+            <see cref="M:Vinculum.ModLog.Warn(System.String)" /> or <see cref="M:Vinculum.ModLog.Error(System.String)" />.
+            </summary>
         </member>
         <member name="M:Vinculum.ModLog.Warn(System.String)">
-            <summary>A warning line (log only).</summary>
+            <summary>A warning line (log only). The players' log writes the same text one time per game start.</summary>
         </member>
         <member name="M:Vinculum.ModLog.Debug(System.String)">
             <summary>
@@ -7176,7 +7199,7 @@
         </member>
         <member name="T:Vinculum.Status">
             <summary>
-            The problems of this session, as the player sees them: the main-menu line ("Vinculum Core 1.1.1 · N code mods ·
+            The problems of this session, as the player sees them: the main-menu line ("Vinculum Core 1.1.3 · N code mods ·
             2 problems", with a second line that points to Mods/VinculumData/logs) and the summary line in Unity's
             Player.log. Vinculum's own errors and warnings and every <see cref="M:Vinculum.ModLog.Error(System.String)" /> are added automatically;
             the full text is always in vinculum.log.

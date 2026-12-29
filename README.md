@@ -1,6 +1,6 @@
 # Vinculum SDK
 
-The SDK and the guide for Vinculum Core 1.1.1, the script extender for Terra Invicta 1.0.65 (single player).
+The SDK and the guide for Vinculum Core 1.1.3, the script extender for Terra Invicta 1.0.65 (single player).
 
 ## What Vinculum is
 
@@ -76,9 +76,9 @@ Git.
 2. Close the game. Copy the folder `TemplateScript/` to `<game folder>\Mods\Enabled\` and rename the copy.
 3. In its `ModInfo.json`, set `title`, `author` and `VinculumId` (for example `you.mymod`).
 4. Start the game. The line at the top left of the main menu shows
-   `Vinculum Core 1.1.1 · 1 code mod · no problems`.
-5. Open `<game folder>\Mods\VinculumData\logs\vinculum.log`. It has the line "scripts compiled" for your mod. When a file
-   has an error, the log gives the file, the line and the column.
+   `Vinculum Core 1.1.3 · 1 code mod · no problems`.
+5. Open `<game folder>\Mods\VinculumData\logs\vinculum.log`. It says "Mods started" with your
+   mod. When a file has an error, the log gives the file, the line and the column.
 6. Change `Vinculum\Scripts\Main.cs`. The next start of the game compiles it again.
 
 ## Quick start: a DLL mod
@@ -100,8 +100,10 @@ Git.
    `<game folder>` is the folder with `TerraInvicta.exe`. The build copies your mod to
    `<game folder>\Mods\Enabled\<your mod>\`.
 5. Start the game. The line at the top left of the main menu shows
-   `Vinculum Core 1.1.1 · 1 code mod · no problems`.
+   `Vinculum Core 1.1.3 · 1 code mod · no problems`.
 6. Open `<game folder>\Mods\VinculumData\logs\vinculum.log`. Your mod's lines have your id in front.
+   The log is short for players: to see your INFO lines, set `log.details = true` in
+   `Mods\VinculumData\config\vinculum.core.ini` and restart the game.
 
 Next: read the [10-minute quick start](https://biasnil.github.io/Vinculum-SDK/#10-minute-quick-start) of the guide.
 
@@ -115,7 +117,7 @@ Your editor can show the docs of the API while you type. The steps are in
 - On the Steam Workshop, add Vinculum Core as a **Required item** of your mod. For a script mod, add Vinculum Script too.
 - Never ship a file of Vinculum Core with your mod: no `Vinculum.*.dll`, no `version.dll`, no file from this SDK
   except your own copy of a template.
-- Say "needs Vinculum Core 1.1.1 or later" in your mod's description.
+- Say "needs Vinculum Core 1.1.3 or later" in your mod's description.
 
 ## Help and bug reports
 

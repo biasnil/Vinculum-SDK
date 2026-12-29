@@ -38,3 +38,6 @@ Attach these files to a bug report:
 
 The logs contain folder paths of your PC. They can contain your Windows user name. You can replace the name before
 you upload the logs.
+
+The game closed without an error in vinculum.log: set `log.details = true` in
+`<game folder>\Mods\VinculumData\config\vinculum.core.ini`, make the crash happen again, then attach the files.

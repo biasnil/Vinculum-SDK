@@ -37,7 +37,7 @@ body:
     attributes:
       label: The line at the top left of the main menu
       description: Copy all of the line.
-      placeholder: "Vinculum Core 1.1.1 · 1 code mod · 2 problems"
+      placeholder: "Vinculum Core 1.1.3 · 1 code mod · 2 problems"
   - type: textarea
     id: mods
     attributes:
@@ -87,6 +87,8 @@ body:
         and Player.log from %USERPROFILE%\AppData\LocalLow\Pavonis Interactive\TerraInvicta\.
         The logs contain folder paths of your PC. They can contain your Windows user name. You can replace the name
         before you upload the logs.
+        If the game closed and vinculum.log has no error: set log.details = true in
+        <game folder>\Mods\VinculumData\config\vinculum.core.ini, make the crash happen again, then attach the files.
     validations:
       required: true
   - type: checkboxes

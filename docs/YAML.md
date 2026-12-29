@@ -1,4 +1,4 @@
-# YAML data files for Vinculum Core 1.1.1
+# YAML data files for Vinculum Core 1.1.3
 
 This guide is for modders. It tells how to change and add game content with YAML files, with no code. For code
 mods and the C# side, see `modding.md`.
@@ -47,7 +47,7 @@ section is at most once in a file.
 ```yaml
 vinculum: 1                 # required, the first key
 requires:                   # optional: skip this file when one of these does not run
-  - vinculum.core>=1.1.1
+  - vinculum.core>=1.1.3
   - other.mod
 add: ...
 patch: ...

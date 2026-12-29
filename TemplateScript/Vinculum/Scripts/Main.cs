@@ -1,4 +1,4 @@
-// Template for a C# Script mod: Vinculum Core 1.1.1 or later, with the mod Vinculum Script. There is nothing to build.
+// Template for a C# Script mod: Vinculum Core 1.1.3 or later, with the mod Vinculum Script. There is nothing to build.
 // Copy this folder into Mods\Enabled\, change the names and the VinculumId in ModInfo.json, and start the game.
 // Guide: modding.md, sections 12 (C# Script) and 13 (the kit).
 
